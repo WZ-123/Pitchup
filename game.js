@@ -108,6 +108,15 @@ function endEelContact(end,completed){
  }
  releaseEel(end)
 }
+const maracasCobraTracks=Array.from({length:15},(_,i)=>
+ `Sound_track/Maracas%20Cobra/maracas%20Cobra%20${String(i+1).padStart(2,'0')}.wav`
+)
+function playPetMusic(){
+ const track=maracasCobraTracks[Math.floor(Math.random()*maracasCobraTracks.length)]
+ const audio=new Audio(track)
+ audio.volume=.65
+ audio.play().catch(()=>{})
+}
 function releaseEel(now){
  if(eelStart!==null)restUntil=now+restTime
  eelStart=eelHeadSince=null
@@ -395,6 +404,7 @@ pet.onpointerdown=e=>{
  }
  if(index===4&&!finished()&&e.target.closest('#animal')){
    contactEel(e.timeStamp)
+   if(sound)playPetMusic()
    const {x,y,rx,ry}=target(performance.now()/1000)
    if(eelStart!==null)trackEelHead(e.timeStamp,((last.x-x)/rx)**2+((last.y-y)/ry)**2<=1)
  }
