@@ -6,9 +6,9 @@ const dot=(x,y,r,c,ry=r)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry}" fil
 const line=(d,c,w)=>`<path d="${d}" fill="none" stroke="#${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`
 const move=(x,y,b)=>group(`translate(${x} ${y})`,b)
 const rotate=(a,x,y,b)=>group(`rotate(${a} ${x} ${y})`,b)
-function landscape(sea){
+function landscape(sea,width,height){
  let seed=43, rand=()=> (seed=seed*16807%2147483647)/2147483647
- let w=600*innerWidth/innerHeight
+ let w=600*width/height
  world.setAttribute('viewBox',`0 0 ${w} 600`)
  let b=`<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${sea?'#76ddd6':'#82d4ed'}"/><stop offset=".58" stop-color="${sea?'#318cac':'#fff6ce'}"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#sky)"/>`
  if(!sea){
@@ -177,12 +177,23 @@ animals.forEach(([name,draw,box],i)=>{
 })
 $('#reset').onclick=retry.onclick=()=>{if(index===4){eelStart=null;restUntil=0} scores[index]=anger[index]=0;select(index)}
 $('#hint').onclick=()=>{if(!finished())showUntil=performance.now()+3500}
+const stage=$('main')
 function resize(){
- landscape(index===4)
- let scale=Math.min(innerWidth/620,innerHeight/(innerWidth<=560&&innerHeight>500?760:innerWidth<=innerHeight?675:innerHeight<540?610:565))
- pet.setAttribute('viewBox',`${300-innerWidth/scale/2} ${345-innerHeight*.715/scale} ${innerWidth/scale} ${innerHeight/scale}`)
+ const {width,height}=stage.getBoundingClientRect()
+ if(!width||!height)return
+ landscape(index===4,width,height)
+ // Reserve space for both meters even when the second is hidden.
+ const meter=$('#meter').getBoundingClientRect()
+ const meterEnd=meter.bottom+(height<=540?39:53)
+ const navTop=nav.getBoundingClientRect().top
+ const feet=Math.min(height*.715,navTop-(height<=540?49:67))
+ const scale=Math.min(width/620,height/(width<=height?675:565),(feet-meterEnd)/325)
+ const size=Math.max(.1,scale)
+ pet.setAttribute('viewBox',`${300-width/size/2} ${345-feet/size} ${width/size} ${height/size}`)
+ retry.style.top=(feet+navTop)*.5-2+'px'
 }
-window.onresize=resize
+window.addEventListener('resize',resize)
+if(window.ResizeObserver)new ResizeObserver(resize).observe(stage)
 function target(t){
  let [,,,x,y,rx,ry]=animals[index]
  if(index===2){x+=116*withdrawal-47*progress;y+=84*withdrawal-109*progress}

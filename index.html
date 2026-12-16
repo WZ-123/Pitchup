@@ -1,8 +1,16 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PitchUp</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;overflow:hidden;background:#99dfe1;color:#244f51;font-family:system-ui}
-main{position:relative;height:100dvh;overflow:hidden;touch-action:none}
+main{
+ --top:env(safe-area-inset-top,0px);
+ --bottom:env(safe-area-inset-bottom,0px);
+ --side:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+ --control:clamp(40px,5vw,54px);
+ --gap:clamp(9px,1.7vw,25px);
+ --avatar-height:10vh;
+ position:relative;height:100vh;height:100dvh;overflow:hidden;touch-action:none}
 svg{display:block;width:100%;height:100%;overflow:visible}
 #world,#pet{position:absolute;inset:0;width:100%;height:100%}
 #pet{cursor:none}
@@ -12,18 +20,18 @@ header button{pointer-events:auto}
 #hand svg{transform-origin:38px 38px;transition:transform .09s}
 #hand.pressing svg{transform:scale(.94) rotate(-12deg)}
 [hidden]{display:none!important}
-#retry{position:absolute;left:50%;top:77%;transform:translate(-50%,-50%);width:auto;aspect-ratio:auto;color:white;background:#cd482c;border:3px solid #fff6df;border-radius:32px;padding:8px 24px;font:bold 17px system-ui;white-space:nowrap}
+#retry{position:absolute;left:50%;top:77%;transform:translate(-50%,-50%);width:auto;height:auto;color:white;background:#cd482c;border:3px solid #fff6df;border-radius:32px;padding:8px 24px;font:bold 17px system-ui;white-space:nowrap}
 #retry:hover{background:#ad3924}
 #retry:active{transform:translate(-50%,-50%) scale(.96)}
 .failed #pet{animation:shake .38s}
 @keyframes shake{25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
 header,nav,.gauge,.logo{display:flex;align-items:center;justify-content:center}
-header{position:absolute;top:max(4vh,env(safe-area-inset-top));left:4%;right:4%;gap:12px}
+header{position:absolute;top:max(4%,var(--top) + 6px);left:max(4%,var(--side) + 8px);right:max(4%,var(--side) + 8px);gap:12px}
 .logo{margin-right:auto;font:1000 clamp(24px,3vw,44px) 'Trebuchet MS',system-ui;letter-spacing:-.065em;transform:rotate(-4deg);color:#205456;text-shadow:0 3px #ffffff90}
 .logo svg{width:1.12em;height:1.12em;margin-right:.17em;transform:rotate(-13deg)}
-button{border:0;cursor:pointer;background:#fffdf0;color:inherit;border-radius:50%;width:clamp(40px,5vw,54px);aspect-ratio:1;padding:11px;box-shadow:0 4px #245b612c,0 6px 14px #21555918;transition:transform .2s}
+button{appearance:none;-webkit-appearance:none;flex:none;margin:0;min-width:0;min-height:0;display:grid;place-items:center;border:0;cursor:pointer;background:#fffdf0;color:inherit;border-radius:50%;width:var(--control);height:var(--control);padding:11px;box-shadow:0 4px #245b612c,0 6px 14px #21555918;transition:transform .2s}
 button:hover{transform:translateY(-3px)}button:active{transform:scale(.94)}
-.meters{position:absolute;top:max(3.6%,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(190px,21vw,300px);display:grid;gap:18px}
+.meters{position:absolute;top:max(3.6%,var(--top) + 13px);left:50%;transform:translateX(-50%);width:clamp(190px,21vw,300px);display:grid;gap:18px}
 .gauge{position:relative;background:#fffdf2;border:4px solid #fffdf2;height:21px;border-radius:40px;box-shadow:0 3px #295d6420}
 .gauge svg{position:absolute;width:42px;height:42px;left:-19px;filter:drop-shadow(0 2px #97453733)}
 .track{flex:1;margin-left:18px;background:#d6e8df;border-radius:20px;overflow:hidden;box-shadow:inset 0 2px #22574412}
@@ -31,15 +39,34 @@ button:hover{transform:translateY(-3px)}button:active{transform:scale(.94)}
 #rage{background:linear-gradient(90deg,#ffae2c,#f15e22)}
 .failed #anger{box-shadow:0 0 0 3px #dd4b27}
 .failed #anger svg{transform:scale(1.14)}
-nav{position:absolute;bottom:max(5%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:clamp(9px,1.7vw,25px)}
-nav button{position:relative;width:min(15vw,10vh,86px);padding:0;border:4px solid #fffdf1;background:#fff8df;box-shadow:0 5px #193d4033,0 8px 18px #20453429}
-nav svg{overflow:hidden;border-radius:50%}
+nav{
+ --avatar:min(15vw,var(--avatar-height),86px,calc((100vw - 2 * var(--side) - 4 * var(--gap) - 28px) / 5));
+ position:absolute;bottom:max(5%,var(--bottom) + 8px);left:50%;transform:translateX(-50%);gap:var(--gap)}
+nav button{position:relative;width:var(--avatar);height:var(--avatar);padding:0;border:4px solid #fffdf1;background:#fff8df;box-shadow:0 5px #193d4033,0 8px 18px #20453429}
+nav svg{position:absolute;inset:0;overflow:hidden;border-radius:50%}
 nav [aria-pressed=true]{transform:translateY(-9%);background:#ffde81;outline:4px solid #ffae39}
-.done:after{content:'✓';position:absolute;bottom:-5px;right:-6px;background:#218e75;color:white;border:2px solid white;border-radius:50%;width:1.5em;line-height:1.5;font-weight:bold}
-@media(max-aspect-ratio:1/1){.meters{top:max(82px,12%)}nav{bottom:8%}}
-@media(max-height:500px){nav button{width:13vh}header{top:3%}.meters{top:4%;gap:12px;width:155px}.gauge{height:16px;border-width:3px}.gauge svg{width:32px;height:32px;left:-14px}.track{margin-left:13px}.track div{height:10px}#retry{top:76%;font-size:14px;padding:4px 16px}}
-@media(max-width:560px) and (min-height:501px){.meters{top:max(84px,12%)}}
-@media(max-width:560px) and (max-height:500px){.meters{top:4%;width:30%}.logo{font-size:17px}header{gap:5px}header button{width:30px;padding:6px}}
+.done:after{content:'✓';position:absolute;bottom:-5px;right:-6px;background:#218e75;color:white;border:2px solid white;border-radius:50%;font:700 clamp(10px,1.6vmin,14px)/1 system-ui;width:1.5em;height:1.5em;display:grid;place-items:center}
+@media (orientation:portrait){
+ .meters{top:max(12%,var(--top) + var(--control) + 29px)}
+ nav{bottom:max(8%,var(--bottom) + 8px)}
+}
+@media(max-height:540px){
+ main{--avatar-height:13vh;--control:40px}
+ header{top:max(3%,var(--top) + 4px)}
+ .meters{gap:12px;width:155px}
+ .gauge{height:16px;border-width:3px}
+ .gauge svg{width:32px;height:32px;left:-14px}
+ .track{margin-left:13px}.track div{height:10px}
+ #retry{font-size:14px;padding:4px 16px}
+}
+@media(max-width:560px) and (orientation:landscape){
+ main{--control:34px}
+ .meters{width:30%}.logo{font-size:17px}header{gap:5px}header button{padding:7px}
+}
+@supports(height:100dvh){
+ main{--avatar-height:10dvh}
+ @media(max-height:540px){main{--avatar-height:13dvh}}
+}
 </style>
 <main>
 <svg id="world"></svg><svg id="pet" viewBox="0 0 600 400"></svg>

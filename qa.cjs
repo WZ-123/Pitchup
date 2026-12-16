@@ -16,9 +16,13 @@ let rage=()=>page.locator('#anger').getAttribute('aria-valuenow')
 async function drag(x,y,x2,shotName){
 let [a,h,z]=await page.evaluate(([x,y,x2])=>{let m=document.querySelector('#pet').getScreenCTM();return [x*m.a+m.e,y*m.d+m.f,x2*m.a+m.e]},[x,y,x2])
 if(mobile){
-for(let j=0;j<=9;j++){await c.send('Input.dispatchTouchEvent',{type:j===0?'touchStart':j===9?'touchEnd':'touchMove',touchPoints:j===9?[]:[{x:a+(z-a)*j/8,y:h}]})
-if(j===7&&shotName)await shot(shotName)
+// Queue a short touch stroke without waiting a full browser frame per point.
+const moves=[]
+for(let j=0;j<=9;j++){moves.push(c.send('Input.dispatchTouchEvent',{type:j===0?'touchStart':j===9?'touchEnd':'touchMove',touchPoints:j===9?[]:[{x:a+(z-a)*j/8,y:h}]}))
+if(i!==4)await moves[j]
+if(j===7&&shotName){await Promise.all(moves);await shot(shotName)}
 }
+await Promise.all(moves)
 if(await page.locator('#hand').isVisible())throw Error('touch hand stuck')
 }else{await page.mouse.move(a,h);await page.mouse.down();await page.mouse.move(z,h,{steps:8});if(shotName)await shot(shotName);await page.mouse.up()}
 }
