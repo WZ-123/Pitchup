@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s), pet=$('#pet'), world=$('#world')
+const $=s=>document.querySelector(s), pet=$('#pet')
 const poly=(c,p)=>`<polygon fill="#${c}" stroke="#${c}" stroke-width=".55" points="${p}"/>`
 const faces=s=>s.split('|').map(row=>poly(row.split(' ')[0],row.slice(7))).join('')
 const group=(transform,body)=>`<g transform="${transform}">${body}</g>`
@@ -6,46 +6,6 @@ const dot=(x,y,r,c,ry=r)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry}" fil
 const line=(d,c,w)=>`<path d="${d}" fill="none" stroke="#${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`
 const move=(x,y,b)=>group(`translate(${x} ${y})`,b)
 const rotate=(a,x,y,b)=>group(`rotate(${a} ${x} ${y})`,b)
-function landscape(sea,width,height){
- let seed=43, rand=()=> (seed=seed*16807%2147483647)/2147483647
- let w=600*width/height
- world.setAttribute('viewBox',`0 0 ${w} 600`)
- let b=`<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${sea?'#76ddd6':'#82d4ed'}"/><stop offset=".58" stop-color="${sea?'#318cac':'#fff6ce'}"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#sky)"/>`
- if(!sea){
- b+=dot(.76*w,130,64,'fff9d945')+dot(.76*w,130,49,'fffbd6')
- for(let i=0;i<6;i++) b+=group(`translate(${w*(i%3*.39-.09+Math.floor(i/3)*.15)} ${100+i*29}) scale(${.5+rand()})`,poly('fffdf1ba','0,0 21,-13 48,-14 65,-37 100,-42 127,-14 155,-11 177,0'))
- }else for(let i=0;i<38;i++)b+=dot(rand()*w,rand()*380,2+rand()*6,'ffffff45')
- function hills(y,h,palette,n){
- let prev=[-1,y]
- for(let i=1;i<=n;i++){
- let x=w*i/n,py=y-h*rand()+Math.sin(i*Math.PI/n)*h*.55
- b+=poly(palette[i%palette.length],`${prev} ${x},${py} ${x},600 ${prev[0]},600`)+poly(palette[(i+1)%palette.length],`${prev} ${x},${py} ${x-28},${py+92}`)
- prev=[x,py]
- }}
- hills(304,137,['9cd2cf','acdcda','bce4dc','91cbca'],10)
- hills(338,86,['69b7ad','78c4b2','83cab4'],14)
- for(let i=0;i<w/10;i++){
- let x=rand()*w,y=366+rand()*30,h=(30+rand()*90)*(1.2-Math.sin(x/w*Math.PI)*.8)
- b+=group(`translate(${x} ${y}) scale(${h/100})`,faces('459e8b -26,0 0,-100 24,0|358d82 0,-100 24,0 2,0|66b795 -26,0 0,-100 -4,-35'))
- }
- hills(382,56,sea?['75bcb8','62adab','70b4be']:['96ca70','add775','c6e882'],9)
- hills(403,23,sea?['ffe1a6','f6d69a','ffebb8']:['d5ed89','c5e77f','bce17c'],8)
- hills(499,64,sea?['edc387','f4ce90','efc991']:['93cf6b','a8d967','b6df6d'],10)
- for(let i=0;i<w*.16;i++){
- let x=rand()*w,y=385+rand()*200
- if(Math.abs(x-w/2)<Math.min(w*.32,290)&&y<454) continue
- b+=move(x,y,poly(sea?'fff1bd':'ecffab', '-7,0 4,-2 10,0 0,2'))
- }
- for(let side of [0,1])for(let i=0;i<w*.046;i++){
- let x=rand()*w*.31,y=455+145*rand()+x/w*295
- let leaves=''
- for(let k=-2;k<=2;k++)leaves+=rotate(32*k,0,0,faces('388e68 0,0 -11,-34 0,-65 10,-32|65b855 0,0 -11,-34 0,-65'))
- if(sea)leaves=leaves.replaceAll("388e68","a44965").replaceAll("65b855","ff9578")
- if(!sea&&rand()<.43)leaves+=move(0,-46,Array.from({length:5},(_,j)=>rotate(j*72,0,0,poly('fffdf0','0,0 -6,-8 -4,-15 5,-14 7,-7'))).join('')+dot(0,0,5,'ffb632'))
- b+=group(`translate(${side?w-x:x} ${y}) scale(${.4+rand()*1.15})`,leaves)
- }
- world.innerHTML=b
-}
 const eye=(x,y,p,far=false)=>angry
  ? dot(x,y,8,'362837',7)+line(far?`M${x-10} ${y-11}l19 8`:`M${x-10} ${y-3}l19 -8`,'602d29',4)
  :p>.8?line(`M${x-8} ${y}q8 -9 16 0`,'362837',4):dot(x,y,9,'322735',11)+dot(x-3,y-4,3.3,'ffffff')
@@ -109,7 +69,7 @@ const animals=[
  ['渡鸦',raven,'23 26 257 257',326,210,74,43],
  ['花园鳗',eel,'136 99 140 140',202,147,45,29]
 ]
-const nav=$('nav'), hand=$('#hand'), retry=$('#retry')
+const hand=$('#hand'), retry=$('#retry')
 const scores=animals.map(()=>0), anger=animals.map(()=>0)
 const finished=()=>scores[index]===1 || anger[index]===1
 let angry=false, irritatedUntil=0, withdrawal=0
@@ -147,54 +107,185 @@ function moveHand(e){
  hand.hidden=false
 }
 let index=0, progress=0, showUntil=0, pointer=null, last, finish=0
+const stage=$('#actor'),panel=$('#panel'),action=$('#action'),hint=$('#hint span')
+const nav=document.createElement('nav')
+nav.className='gridlist'
+const svg=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
+const levels=[
+ ['小花猫','KITTEN','摸摸头、背和尾巴！',1,'blue',1],
+ ['小狗','DOG','随意滑动，摸摸我！',1,'lime',0],
+ ['小乌龟','TURTLE','摸摸头和脖子！',2,'lime',2],
+ ['渡鸦','RAVEN','摸摸我的翅膀！',2,'blue',4],
+ ['花园鳗','EEL','摸头一秒内松手！',3,'blue',0],
+ ['小老鼠','MOUSE','摸摸头和耳朵！',1,'lime',0],
+ ['小老虎','TIGER','摸摸头和身体！',2,'lime',4],
+ ['大猩猩','GORILLA','摸摸胸口和上臂！',3,'blue',5],
+ ['长条猫','LONG CAT','摸摸头和长长的身体！',2,'blue',3],
+ ['大魔王','BOSS','揉揉肚子，逗我笑！',3,'lime',6]
+]
+let playing=false,sound=true,context,note=0
+function audioIcon(){
+ $('#audio').innerHTML=svg(sound?'sound':'mute')
+ $('#audio').setAttribute('aria-label',sound?'关闭音效':'开启音效')
+}
+function unlock(){
+ if(!sound)return
+ try{context??=new(window.AudioContext||window.webkitAudioContext)();if(context.state==='suspended')context.resume()}catch{}
+}
+function tone(freq,length=.18,delay=0){
+ if(!sound||!context)return
+ const osc=context.createOscillator(),gain=context.createGain(),t=context.currentTime+delay
+ osc.type='triangle';osc.frequency.value=freq;gain.gain.setValueAtTime(.001,t)
+ gain.gain.exponentialRampToValueAtTime(.135,t+.009);gain.gain.exponentialRampToValueAtTime(.0001,t+length)
+ osc.connect(gain);gain.connect(context.destination);osc.start(t);osc.stop(t+length+.015)
+}
+$('#audio').onclick=()=>{sound=!sound;audioIcon();unlock();if(sound)tone(523);else context?.suspend()}
+const keys=['C4','D4','E4','F4','G4','A4','B4','C5'],freq=[261.63,293.66,329.63,349.23,392,440,493.88,523.25]
+audioIcon()
+$('#progress').innerHTML='<i></i>'.repeat(20)
 function select(i){
  releaseEel(performance.now())
  hideHand()
- withdrawal=i===2?(anger[i]===1?1:anger[i]*.78):0
- shy=0
- irritatedUntil=0
- pointer=null;index=i;progress=scores[i];showUntil=finish=0
- Array.from(nav.children).forEach((btn,j)=>btn.setAttribute('aria-pressed',j===i))
+ index=(i+animals.length)%animals.length
+ withdrawal=index===2?(anger[index]===1?1:anger[index]*.78):0
+ shy=irritatedUntil=showUntil=finish=0
+ pointer=null;progress=scores[index];playing=false
+ note=Math.floor(progress*7)
+ const [name,label,tip,diff,bg,id]=levels[index]
+ $('#stage').dataset.id=id
+ $('#app').style.setProperty('--bg','var(--'+bg+')')
+ $('h1').textContent=name
+ $('#latin').textContent=label
+ $('#number').textContent=String(index+1).padStart(2,'0')
+ $('.level b').textContent='/ '+String(animals.length).padStart(2,'0')
+ $('.difficulty span').textContent=['','简单','进阶','困难'][diff]
+ document.querySelectorAll('.difficulty i').forEach((el,j)=>el.className=j<diff?'':'empty')
+ $('#stage').setAttribute('aria-label',name+'。'+tip)
  update();resize();render(performance.now())
 }
 function update(){
- let p=scores[index]
- $('#fill').style.width=p*100+'%'
- $('#anger').hidden=anger[index]<=0
- $('#rage').style.width=anger[index]*100+'%'
- $('#anger').setAttribute('aria-valuenow',Math.round(anger[index]*100))
- retry.hidden=anger[index]!==1
- $('main').classList.toggle('failed',!retry.hidden)
- $('#meter').setAttribute('aria-valuenow',Math.round(p*100))
- nav.children[index].classList.toggle('done',p===1)
+ const p=scores[index],bad=anger[index],done=p===1
+ const n=Math.floor((bad||p)*100)
+ $('#score').value=n
+ $('.caption label').textContent=bad?'不悦值':'好感度'
+ $('#anger').hidden=!bad
+ $('#anger').setAttribute('aria-valuenow',Math.round(bad*100))
+ $('#progress').setAttribute('aria-valuenow',Math.round(p*100))
+ $('#progress').setAttribute('aria-hidden',String(!!bad))
+ Array.from($('#progress').children).forEach((el,i)=>el.style.setProperty('--fill',Math.max(0,Math.min(1,n/5-i))*100+'%'))
+ retry.hidden=bad!==1
+ action.hidden=!retry.hidden
+ const next=Math.floor(p*7)
+ if(next!==note&&playing)tone(freq[next])
+ note=next
+ if(finished())playing=false
+ hint.textContent=done?'满分！再摸摸我？':bad===1?'再试一次':levels[index][2]
+ action.className=playing?'playing':''
+ const text=done?(index===animals.length-1?'查看成绩':'挑战下一关'):p||bad?'继续挑战':'开始挑战'
+ const content=playing?'<strong>'+keys[note]+'</strong>'+keys.map((_,i)=>'<i style="--h:'+(7+i*3)+'px" class="'+(i<=note?'on':'')+'"></i>').join(''):text
+ const markup=svg(playing?'note':done?'check':'wave')+'<span>'+content+'</span>'+svg(playing?'pause':'arrow')
+ if(action.dataset.state!==content){
+   action.innerHTML=markup
+   action.dataset.state=content
+   action.setAttribute('aria-label',playing?'暂停挑战，当前音高 '+keys[note]:text)
+ }
 }
-animals.forEach(([name,draw,box],i)=>{
- let btn=document.createElement('button')
+function addButton(name,content,i){
+ const btn=document.createElement('button')
  btn.setAttribute('aria-label',name)
- btn.innerHTML=`<svg viewBox="${box}">${draw(0,0)}</svg>`
- btn.onclick=()=>select(i)
+ btn.innerHTML=content+'<small>'+String(i+1).padStart(2,'0')+'</small>'+levels[i][0]+'<b></b>'
+ btn.onclick=()=>{panel.close();select(i)}
  nav.append(btn)
-})
-$('#reset').onclick=retry.onclick=()=>{if(index===4){eelStart=null;restUntil=0} scores[index]=anger[index]=0;select(index)}
-$('#hint').onclick=()=>{if(!finished())showUntil=performance.now()+3500}
-const stage=$('main')
+}
+animals.forEach(([name,draw,box],i)=>addButton(name,`<svg viewBox="0 0 600 360">${draw(0,0)}</svg>`,i))
+window.addEventListener('petsready',({detail})=>{
+ for(const {index:i,name,portrait} of detail){
+   if(i<animals.length){
+     const img=new Image()
+     img.src=portrait
+     img.alt=''
+     nav.children[i].firstElementChild.replaceWith(img)
+     continue
+   }
+   addButton(name,`<img src="${portrait}" alt="" draggable="false">`,animals.length)
+   animals.push([name])
+   scores.push(0)
+   anger.push(0)
+ }
+ $('.level b').textContent='/ '+animals.length
+ resize()
+ render(performance.now())
+},{once:true})
+function showPanel(title,body){
+ pointer=null;hideHand();releaseEel(performance.now())
+ $('h2').textContent=title
+ $('#content').replaceChildren()
+ if(typeof body==='string')$('#content').innerHTML=body
+ else $('#content').append(body)
+ panel.showModal()
+ panel.scrollTop=0
+}
+function roster(summary=false){
+ Array.from(nav.children).forEach((btn,i)=>{
+   const n=Math.floor(scores[i]*100)
+   btn.setAttribute('aria-current',String(i===index))
+   btn.classList.toggle('done',n===100)
+   btn.style.setProperty('--pct',n+'%')
+   btn.querySelector('b').innerHTML='<i></i>'+n+'%'
+ })
+ showPanel((summary?'挑战成绩':'动物图鉴')+'  '+scores.filter(v=>v===1).length+'/'+animals.length,nav)
+}
+function reset(){
+ panel.close()
+ if(index===4){eelStart=null;restUntil=0}
+ scores[index]=anger[index]=0
+ select(index)
+}
+function pause(){
+ showPanel('暂停挑战','<p>'+levels[index][2]+'</p><button class="big" id="resume">继续挑战</button><button class="secondary" id="reset">重新开始本关</button>')
+ $('#resume').onclick=()=>panel.close()
+ $('#reset').onclick=reset
+}
+function replay(){
+ showPanel('本关已完成','<p>好感度已满。重新挑战会清空本关的分数。</p><button class="big" id="reset">再玩一次</button><button class="secondary" id="back">保留成绩</button>')
+ $('#reset').onclick=reset
+ $('#back').onclick=()=>panel.close()
+}
+function start(){
+ unlock()
+ playing=true
+ tone(freq[note],.12)
+ update()
+}
+$('#roster').onclick=()=>roster()
+$('#prev').onclick=()=>select(index-1)
+$('#next').onclick=()=>select(index+1)
+$('#dismiss').onclick=()=>panel.close()
+retry.onclick=reset
+$('#hint').onclick=()=>{
+ if(scores[index]===1)replay()
+ else if(anger[index]===1)reset()
+ else showUntil=performance.now()+3500
+}
+action.onclick=()=>{
+ if(playing)pause()
+ else if(scores[index]===1){
+   if(index===animals.length-1)roster(true)
+   else select(index+1)
+ }else start()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing&&!panel.open)pause()})
 function resize(){
  const {width,height}=stage.getBoundingClientRect()
  if(!width||!height)return
- landscape(index===4,width,height)
- // Reserve space for both meters even when the second is hidden.
- const meter=$('#meter').getBoundingClientRect()
- const meterEnd=meter.bottom+(height<=540?39:53)
- const navTop=nav.getBoundingClientRect().top
- const feet=Math.min(height*.715,navTop-(height<=540?49:67))
- const scale=Math.min(width/620,height/(width<=height?675:565),(feet-meterEnd)/325)
- const size=Math.max(.1,scale)
- pet.setAttribute('viewBox',`${300-width/size/2} ${345-feet/size} ${width/size} ${height/size}`)
- retry.style.top=(feet+navTop)*.5-2+'px'
+ const size=Math.min(width/600,height/350)
+ pet.setAttribute('viewBox',`${300-width/size/2} ${182-height/size/2} ${width/size} ${height/size}`)
 }
 window.addEventListener('resize',resize)
 if(window.ResizeObserver)new ResizeObserver(resize).observe(stage)
+let modelTarget
 function target(t){
+ if(modelTarget)return modelTarget
  let [,,,x,y,rx,ry]=animals[index]
  if(index===2){x+=116*withdrawal-47*progress;y+=84*withdrawal-109*progress}
  if(index===4){x+=9*Math.sin(t*2);y+=shy*92-103*progress}
@@ -209,6 +300,9 @@ function contactEel(now){
 }
 pet.onpointerdown=e=>{
  if(e.button!==0||pointer!==null)return
+ if(scores[index]===1){replay();return}
+ if(anger[index]===1)return
+ if(!playing)start()
  pointer=e.pointerId
  last=point(e)
  if(!finished()&&e.target.closest('#animal'))contactEel(performance.now())
@@ -247,6 +341,11 @@ pet.onpointermove=e=>{
  // Sample in stroke order so the first full meter always wins.
  for(let i=0;i<n&&!finished();i++){
    const u=(i+.5)/n, px=last.x+dx*u, py=last.y+dy*u
+   if(modelTarget){
+     const contact=window.pet3D.hit(px,py)
+     if(contact?.sign)adjust(contact.sign*d/n,now)
+     continue
+   }
    const hit=document.elementFromPoint(matrix.a*px+matrix.e,matrix.d*py+matrix.f)
    if(!hit?.closest('#animal'))continue
    const inside=((px-x)/rx)**2+((py-y)/ry)**2<=1
@@ -281,17 +380,22 @@ function render(ms){
  withdrawal+=(fold-withdrawal)*.105
  shy+=((startled?1:resting ? .46*Math.min(1,(restUntil-ms)/500) : 0)-shy)*.16
  progress+=(p-progress)*.18
- let {x,y,rx,ry}=target(t)
  angry=index!==4&&(anger[index]===1||ms<irritatedUntil)
- let b=dot(308,341,index===4?121:206,'54723638',19)
- b+='<g id="animal">'+animals[index][1](progress,t)+'</g><g class="effect">'
+ const matrix=pet.getScreenCTM(),bounds=stage.getBoundingClientRect()
+ matrix.e-=bounds.left
+ matrix.f-=bounds.top
+ modelTarget=window.pet3D?.draw(index,progress,withdrawal,angry,t,matrix)
+ let {x,y,rx,ry}=target(t)
+ let b=modelTarget?'':dot(308,341,index===4?121:206,'54723638',19)
+ if(!modelTarget)b+='<g id="animal">'+animals[index][1](progress,t)+'</g>'
+ b+='<g class="effect">'
  if(holding||resting){
    const fraction=resting?1-(restUntil-ms)/restTime:Math.min(1,(ms-eelStart)/1000)
    const color=resting?'#247f98':startled?'#ea623a':'#ffb332'
    b+=move(340,122,`<circle r="20" fill="#ffffffad" stroke="#ffffff" stroke-width="6"/><circle r="20" fill="none" stroke="${color}" stroke-width="6" pathLength="1" stroke-dasharray="${fraction} 1" transform="rotate(-90)"/>`+(resting?line('M-5 -6v12M5 -6v12','247f98',5):dot(0,0,5,color.slice(1))))
  }
  if(angry){
-   const [ax,ay]=[[247,93],[250,90],[162+94*withdrawal-47*progress,134-109*progress-45*withdrawal],[264,86],[263,116-103*progress]][index]
+   let [ax,ay]=modelTarget?[x+rx*.75,y-ry*.8]:[[247,93],[250,90],[162+94*withdrawal-47*progress,134-109*progress-45*withdrawal],[264,86],[263,116-103*progress]][index]
    const mark='M-14 -5Q-5 -5 -5 -14M5 -14Q5 -5 14 -5M14 5Q5 5 5 14M-5 14Q-5 5 -14 5'
    b+=move(ax,ay+3*Math.sin(t*8),line(mark,'fff8e4',10)+line(mark,'ec4a28',6))
  }

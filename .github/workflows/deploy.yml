@@ -25,6 +25,7 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
+      - run: npm ci
       - run: npm run build && test -s dist/index.html
       - name: Install Wrangler
         run: npm install --prefix "$RUNNER_TEMP/cloudflare" --no-audit --no-fund wrangler@4.92.0
