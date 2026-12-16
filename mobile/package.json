@@ -1,0 +1,1 @@
+{"name":"pitchup-mobile","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node test.mjs"},"dependencies":{"@fontsource/archivo-black":"5.3.1","@fontsource/space-mono":"5.3.1","three":"0.180.0"},"devDependencies":{"esbuild":"0.28.2","playwright-core":"1.60.0-alpha-1774999321000"}}
