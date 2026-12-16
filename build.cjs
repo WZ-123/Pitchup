@@ -14,3 +14,4 @@ const tracks=Array.from({length:15},(_,i)=>{
 fs.writeFileSync('dist/index.html',html.replace(/<script src="(models\.bundle|i18n|game)\.js"><\/script>/g,
  (_,name)=>'<script>'+(name==='game'?'window.embeddedCobraTracks='+JSON.stringify(tracks)+';':'')+fs.readFileSync(name+'.js','utf8')+'</script>'))
 fs.cpSync('Sound_track/Pipa','dist/Sound_track/Pipa',{recursive:true})
+fs.cpSync('Sound_track/Ocarina','dist/Sound_track/Ocarina',{recursive:true})
