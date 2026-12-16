@@ -136,6 +136,7 @@ const maracasCobraTracks=window.embeddedCobraTracks??Array.from({length:15},(_,i
  `Sound_track/Maracas%20Cobra/maracas%20Cobra%20${String(i+1).padStart(2,'0')}.wav`
 )
 const petMusic={
+ DOG:{folder:'Flute',prefix:'flute ',count:9},
  RAVEN:{folder:'Pipa',prefix:'pipa ',count:30},
  TURTLE:{folder:'Ocarina',prefix:'ocarina ',count:30}
 }
