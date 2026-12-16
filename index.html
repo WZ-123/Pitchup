@@ -465,5 +465,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <path d="M23 57L37 42L37 45L52 32L39 49L39 46Z"/>
 <path d="M32 64L42 52L43 54L57 41L46 57L45 55Z"/>
 </g></svg></div></main>
+<script>
+// Start fetching the first notes before the large model bundle is parsed.
+const petMusic={
+ DOG:{folder:'Flute',prefix:'flute ',count:9,suffix:['curious','happy','surprised','complaining','sleepy','annoyed','requesting-food','scared','content']},
+ MOUSE:{folder:'Battery',prefix:'battery ',count:30},
+ TIGER:{folder:'Trompets',prefix:'trompets ',count:30},
+ RAVEN:{folder:'Pipa',prefix:'pipa ',count:30},
+ TURTLE:{folder:'Ocarina',prefix:'ocarina ',count:30}
+}
+function prepareInstrument(instrument){
+ const {folder,prefix,count,suffix}=instrument
+ const number=String(Math.floor(Math.random()*count)+1).padStart(2,'0')
+ const label=suffix?'-'+suffix[Number(number)-1]:''
+ const track=`Sound_track/${encodeURIComponent(folder)}/${encodeURIComponent(prefix+number+label+'.wav')}`
+ return new Audio(track)
+}
+for(const key of ['DOG','RAVEN','TURTLE','MOUSE']){
+ const instrument=petMusic[key]
+ instrument.next=prepareInstrument(instrument)
+}
+</script>
 <script src="models.bundle.js"></script><script src="i18n.js"></script><script src="game.js"></script>
 </body></html>

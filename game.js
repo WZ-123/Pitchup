@@ -106,13 +106,6 @@ let angry=false, irritatedUntil=0, withdrawal=0
 const maracasCobraTracks=window.embeddedCobraTracks??Array.from({length:15},(_,i)=>
  `Sound_track/Maracas%20Cobra/maracas%20Cobra%20${String(i+1).padStart(2,'0')}.wav`
 )
-const petMusic={
- DOG:{folder:'Flute',prefix:'flute ',count:9,suffix:['curious','happy','surprised','complaining','sleepy','annoyed','requesting-food','scared','content']},
- MOUSE:{folder:'Battery',prefix:'battery ',count:30},
- TIGER:{folder:'Trompets',prefix:'trompets ',count:30},
- RAVEN:{folder:'Pipa',prefix:'pipa ',count:30},
- TURTLE:{folder:'Ocarina',prefix:'ocarina ',count:30}
-}
 let instrumentAudio,fadeTimer
 function stopInstrument(){
  clearInterval(fadeTimer)
@@ -130,22 +123,24 @@ function fadeInstrument(){
    else instrumentAudio.volume=volume*remaining
  },25)
 }
-function playTrack(track){
+function playTrack(audio){
  stopInstrument()
- const audio=new Audio(track)
+ if(audio.currentTime)audio.currentTime=0
  instrumentAudio=audio
  audio.volume=.65
- audio.play().catch(()=>{if(instrumentAudio===audio)stopInstrument()})
+ audio.play().catch(()=>{if(instrumentAudio===audio&&audio.paused)stopInstrument()})
 }
 function playPetMusic(){
- playTrack(maracasCobraTracks[Math.floor(Math.random()*maracasCobraTracks.length)])
+ playTrack(new Audio(maracasCobraTracks[Math.floor(Math.random()*maracasCobraTracks.length)]))
 }
 function playInstrumentTrack(instrument){
- const {folder,prefix,count,suffix}=instrument
- const number=String(Math.floor(Math.random()*count)+1).padStart(2,'0')
- const label=suffix?'-'+suffix[Number(number)-1]:''
- const track=`Sound_track/${encodeURIComponent(folder)}/${encodeURIComponent(prefix+number+label+'.wav')}`
- playTrack(track)
+ // Reuse the last loaded clip when quick taps outrun the network.
+ if(!instrument.next||instrument.next.error)instrument.next=prepareInstrument(instrument)
+ if(instrument.next.readyState>=3||!instrument.current||instrument.current.error){
+   instrument.current=instrument.next
+   instrument.next=prepareInstrument(instrument)
+ }
+ playTrack(instrument.current)
 }
 let eelStart=null, restUntil=0, lastTick=0, shy=0
 let eelDragging=false, eelAnchor=null
