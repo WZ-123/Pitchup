@@ -33,3 +33,9 @@
 [彩色 GLB](garden-eel/GardenEel.glb) · [白模 GLB](garden-eel/GardenEel-Clay.glb) · [Blender 工程](garden-eel/GardenEel.blend) · [预览图](garden-eel/GardenEel.png) · [骨骼与表情说明](garden-eel/README.txt)
 
 在 mobile 目录安装依赖后，进入 garden-eel 目录运行 `node bundle.mjs` 重建预览，运行 `node test.mjs` 检查两份模型，运行 `node preview.test.mjs` 在 macOS Chrome 中测试交互。
+
+## 金狮子竞技场
+
+[空景 PNG](arena/Backgrounds/Arena.png) · [金狮子合成预览](arena/Cast/Arena.png) · [场景 GLB](arena/glb/Arena.glb) · [角色 GLB](arena/glb/Rajang.glb)
+
+[空景工程](arena/Blender/Arena.blend)和[带角色的工程](arena/Blender/Arena-Rajang.blend)使用相同的方形机位。场景与角色可独立加载，摆放参数和重建步骤见[竞技场说明](arena/Arena.txt)。这套资源独立于七个试玩关卡。
