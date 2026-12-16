@@ -115,6 +115,15 @@ const finished=()=>scores[index]===1 || anger[index]===1
 let angry=false, irritatedUntil=0, withdrawal=0
 let eelStart=null, restUntil=0, eelGain=0, lastTick=0, shy=0
 const restTime=1500
+const maracasCobraTracks=Array.from({length:15},(_,i)=>
+ `Sound_track/Maracas%20Cobra/maracas%20Cobra%20${String(i+1).padStart(2,'0')}.wav`
+)
+function playPetMusic(){
+ const track=maracasCobraTracks[Math.floor(Math.random()*maracasCobraTracks.length)]
+ const audio=new Audio(track)
+ audio.volume=.65
+ audio.play().catch(()=>{})
+}
 function releaseEel(now){
  if(eelStart!==null)restUntil=now+restTime
  eelStart=null
@@ -211,7 +220,10 @@ pet.onpointerdown=e=>{
  if(e.button!==0||pointer!==null)return
  pointer=e.pointerId
  last=point(e)
- if(!finished()&&e.target.closest('#animal'))contactEel(performance.now())
+ if(!finished()&&e.target.closest('#animal')){
+   contactEel(performance.now())
+   if(index===4)playPetMusic()
+ }
  pet.setPointerCapture(pointer)
  moveHand(e)
  hand.classList.add('pressing')
