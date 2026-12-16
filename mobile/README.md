@@ -39,3 +39,7 @@
 [空景 PNG](arena/Backgrounds/Arena.png) · [金狮子合成预览](arena/Cast/Arena.png) · [场景 GLB](arena/glb/Arena.glb) · [角色 GLB](arena/glb/Rajang.glb)
 
 [空景工程](arena/Blender/Arena.blend)和[带角色的工程](arena/Blender/Arena-Rajang.blend)使用相同的方形机位。场景与角色可独立加载，摆放参数和重建步骤见[竞技场说明](arena/Arena.txt)。这套资源独立于七个试玩关卡。
+
+## 四套低多边形场景
+
+[森林、海底、洞穴、火山](scenes/README.md) 各有空景、角色预览、Blender 工程和独立 GLB。场景资源与移动端七个关卡分开存放，构建时不会嵌入游戏首页。
