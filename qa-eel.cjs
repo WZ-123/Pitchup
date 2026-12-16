@@ -18,11 +18,12 @@ const {pathToFileURL}=require('node:url')
    const shot=name=>page.screenshot({path:'qa-screenshots/eel-'+name+'.png'})
    const touch=(type,pt)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:pt?[pt]:[]})
    const up=()=>mobile?touch('touchEnd'):page.mouse.up()
-   async function down(offset=0){
-     const pt=await page.evaluate(offset=>{
+   async function down(offset=0,body=false){
+     const pt=await page.evaluate(([offset,body])=>{
        const {x,y}=target(performance.now()/1000),m=pet.getScreenCTM()
+       if(body)return {x:314*m.a+m.e,y:290*m.d+m.f}
        return {x:(x+offset)*m.a+m.e,y:y*m.d+m.f}
-     },offset)
+     },[offset,body])
      if(mobile)await touch('touchStart',pt)
      else{await page.mouse.move(pt.x,pt.y);await page.mouse.down()}
      return pt
@@ -31,6 +32,19 @@ const {pathToFileURL}=require('node:url')
      window.gestures=[]
      for(const type of ['pointerdown','pointerup'])pet.addEventListener(type,e=>gestures.push(e.timeStamp))
    })
+   await wait(350)
+   await page.click('#hint')
+   await wait(150)
+   if(mobile)await shot('body-hint')
+   await down(0,true)
+   await wait(250)
+   assert((await state())[0]>0, "body contact scores before release")
+   await up()
+   const bodyScore=await state()
+   assert(bodyScore[0]>0&&!bodyScore[1]&&bodyScore[2])
+   await page.click('#action')
+   await page.click('#reset')
+   await page.evaluate(()=>{gestures.length=0})
    await wait(350)
    await down()
    await wait(250)

@@ -1,6 +1,10 @@
 # PitchUp
 
-双击 dist/index.html 即可离线玩。首次从源码运行请先执行 `npm ci` 和 `npm run build`。构建会生成供根目录 index.html 使用的 models.bundle.js，以及可单独分发的 dist/index.html。修改源码或模型后重新构建。
+拉取完整仓库后，用 Chrome 或 Edge 双击打开根目录的 `index.html` 即可玩，无需安装依赖。请保留同目录的 `models.bundle.js`、`i18n.js`、`game.js` 和 `Sound_track`。十个角色需要 WebGL 2。
+
+开发时使用 Node.js 22，在仓库根目录执行 `npm ci` 和 `npm run dev`，打开终端显示的网址（默认 http://127.0.0.1:5173/，端口占用时自动换用空闲端口）。启动时自动构建，修改源码或素材后请重新运行 `npm run build`，提交时一起提交更新后的 `models.bundle.js`。离线分发请复制整个 `dist/` 目录。花园鳗的 15 段音乐内嵌在网页里，小狗、渡鸦和乌龟的音乐从 `dist/Sound_track/` 加载。
+
+首次测试先执行 `npx playwright install chromium`，再运行 `npm test` 检查根目录和离线版。运行 `node qa-music.cjs` 可检查两个版本中四种乐器的播放。部署前也会检查模型脚本是否与源码一致，并运行这两项启动测试。
 
 ## 界面语言
 
@@ -14,7 +18,7 @@
 
 十个可选角色中，小猫、乌龟、小老鼠、老虎、金狮子、老吴和最终 Boss 使用带骨骼的 GLB 模型。金狮子使用项目内的 `mobile/arena/glb/Rajang.glb`。models.js 用 Three.js 渲染，按当前姿势和可见部位进行射线检测。小猫的前腹与背侧按模型局部坐标区分，乌龟的头颈和四肢随进度移动。图鉴显示七个模型的全身预览和另外三个角色的二维插图。浏览器不支持 WebGL 2 时仅显示原来的五个二维角色。
 
-运行 `npm run dev` 后，访问 http://127.0.0.1:5173/dist/ 试玩构建版。需要自动复测时，在已安装 Playwright 和 Chromium 的环境中执行 `node qa.cjs`。脚本会覆盖 qa-screenshots 下同名截图，请逐张检查首屏与十种成功动作。
+运行 `npm run dev` 后，在终端显示的网址后加上 `dist/` 试玩构建版。需要自动复测时，在已安装 Playwright 和 Chromium 的环境中执行 `node qa.cjs`。脚本会覆盖 qa-screenshots 下同名截图，请逐张检查首屏与十种成功动作。
 
 game.js 的 animals 数组保留原五只动物，收到 petsready 事件后追加五个角色。models.js 的 roster 定义模型、视角与提示区域，hit 函数定义 3D 抚摸偏好。target 函数会随动画调整乌龟和花园鳗的位置。进度只在当前页面保留，刷新即可全部重玩。
 

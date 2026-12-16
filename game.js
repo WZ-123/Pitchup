@@ -103,6 +103,29 @@ const wu=window.wuAudio.createWu({
 const lost=()=>index===8?wu.lost:anger[index]===1
 const finished=()=>scores[index]===1||lost()
 let angry=false, irritatedUntil=0, withdrawal=0
+const maracasCobraTracks=window.embeddedCobraTracks??Array.from({length:15},(_,i)=>
+ `Sound_track/Maracas%20Cobra/maracas%20Cobra%20${String(i+1).padStart(2,'0')}.wav`
+)
+const petMusic={
+ DOG:{folder:'Flute',prefix:'flute ',count:9,suffix:['curious','happy','surprised','complaining','sleepy','annoyed','requesting-food','scared','content']},
+ RAVEN:{folder:'Pipa',prefix:'pipa ',count:30},
+ TURTLE:{folder:'Ocarina',prefix:'ocarina ',count:30}
+}
+function playPetMusic(){
+ const track=maracasCobraTracks[Math.floor(Math.random()*maracasCobraTracks.length)]
+ const audio=new Audio(track)
+ audio.volume=.65
+ audio.play().catch(()=>{})
+}
+function playInstrumentTrack(instrument){
+ const {folder,prefix,count,suffix}=instrument
+ const number=String(Math.floor(Math.random()*count)+1).padStart(2,'0')
+ const label=suffix?'-'+suffix[Number(number)-1]:''
+ const track=`Sound_track/${encodeURIComponent(folder)}/${encodeURIComponent(prefix+number+label+'.wav')}`
+ const audio=new Audio(track)
+ audio.volume=.65
+ audio.play().catch(()=>{})
+}
 let eelStart=null, restUntil=0, lastTick=0, shy=0
 let eelDragging=false, eelAnchor=null
 const restTime=1500
@@ -493,7 +516,12 @@ pet.onpointerdown=e=>{
    const now=performance.now()
    wu.contact(window.pet3D.hit(last.x,last.y),now)
  }
- if(index===4)contactEel(last,e.timeStamp)
+ if(index===4){
+   contactEel(last,e.timeStamp)
+   if(sound&&eelStart!==null)playPetMusic()
+ }
+ const instrument=petMusic[levels[index][1]]
+ if(sound&&instrument&&(modelTarget?window.pet3D.hit(last.x,last.y):e.target.closest('#animal')))playInstrumentTrack(instrument)
  pet.setPointerCapture(pointer)
  moveHand(e)
  hand.classList.add('pressing')
