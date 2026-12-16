@@ -1,0 +1,12 @@
+PitchUp  /  金狮子竞技场
+
+Backgrounds/Arena.png  1600 × 1600 空景，适合直接作为游戏底图。
+Cast/Arena.png  同一镜头下的金狮子合成参考。
+Blender/Arena.blend  竞技场工程，按远景、围墙、木门、沙地和前景分组。
+Blender/Arena-Rajang.blend  带角色的布景工程，可隐藏 06 Rajang 集合检查空景。
+glb/Arena.glb  单独场景，11,180 个三角面，含相机和灯光，不含角色。
+glb/Rajang.glb  独立角色，使用已有的绑定版。
+
+使用固定正面机位。木墙围住场地后方和两侧，镜头前方留空。场景按方形画幅构图。
+Three.js 中使用 glTF 自带的 Stage camera。Y 轴朝上，角色高度 3.11，位置 (0.066, 0, -0.29)，绕 Y 轴旋转 -17°。光照使用三盏平行光和两盏火光，建议按实际运行环境微调。Blender 景深和柔和阴影已烘入 PNG，GLB 中的实时效果取决于渲染器。
+可在独立目录里用 Blender 4.5 后台模式运行 arena.py 重建场景。重建会覆盖同目录下的同名输出。保留 glb/Rajang.glb 可重建角色合成参考。
