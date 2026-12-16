@@ -1,0 +1,12 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>花园鳗 · PitchUp!</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse 70% 75% at 50% 39%,#e6f7ef 0%,#b8e3e8 72%,#a3d6df);color:#173740;font:600 15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;min-height:100dvh;display:grid;grid-template-rows:auto minmax(200px,1fr) auto;user-select:none}
+header,footer,section{display:flex;align-items:center;justify-content:center}header{justify-content:space-between;padding:22px 5vw 0}strong{display:block;font:bold italic 27px -apple-system,system-ui;letter-spacing:-1.8px}strong span{color:#cb0061}h1{font-size:22px;margin:0;position:absolute;left:50%;transform:translateX(-50%)}main{position:relative;min-height:215px}canvas{position:absolute;inset:0;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}button{color:inherit;font:inherit;cursor:pointer;border-radius:40px;background:transparent;white-space:nowrap;padding:10px 17px;border:0;transition:background .15s}button:hover{background:#ffffff85}button[aria-pressed=true]{color:white;background:#16353c}button:focus-visible{outline:3px solid #c51c65}footer{flex-direction:column;gap:14px;padding:0 10px max(4vh,env(safe-area-inset-bottom))}section{background:#ffffffcf;border-radius:44px;box-shadow:0 6px 16px #09556d10;padding:5px;gap:2px}#tip{font-size:13px;letter-spacing:.06em;color:#345862}#reset{border:1px solid #17374044;padding:8px 14px;font-size:13px}#hide{background:#ffca29;color:#372719}#hide[aria-pressed=true]{background:#bc0057;color:white}
+@media(max-width:550px){header{padding:18px 4vw 0}strong{font-size:21px}h1{font-size:18px}button{font-size:13px;padding:10px 2.8vw}#reset{padding:6px 9px;font-size:12px}section{gap:0;padding:4px}footer{gap:16px;padding-bottom:max(24px,env(safe-area-inset-bottom))}}
+</style>
+<header><strong>PitchUp<span>!</span></strong><h1>花园鳗</h1><button id="reset">复位</button></header>
+<main id="stage" aria-label="花园鳗的三维模型"></main>
+<footer><div id="tip">摸摸脑袋 · 点底座躲藏 · 拖动旋转</div>
+<section aria-label="动作"><button data-k="Neutral" aria-pressed="true">默认</button><button data-k="Blink">眨眼</button><button data-k="Happy">开心</button><button data-k="Surprise">惊讶</button><button data-k="Angry">生气</button><button id="hide" data-k="Hide">躲藏</button></section></footer>
