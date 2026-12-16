@@ -16,3 +16,5 @@ fs.writeFileSync('dist/index.html',html.replace(/<script src="(models\.bundle|i1
 fs.cpSync('Sound_track/Pipa','dist/Sound_track/Pipa',{recursive:true})
 fs.cpSync('Sound_track/Ocarina','dist/Sound_track/Ocarina',{recursive:true})
 fs.cpSync('Sound_track/Flute','dist/Sound_track/Flute',{recursive:true})
+fs.cpSync('Sound_track/Battery','dist/Sound_track/Battery',{recursive:true})
+fs.cpSync('Sound_track/Trompets','dist/Sound_track/Trompets',{recursive:true})
