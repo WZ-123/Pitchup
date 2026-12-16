@@ -204,7 +204,7 @@ const levels=[
  ['tiger','TIGER',2,'lime',4],
  ['rajang','RAJANG',3,'blue',5],
  ['wu','Nooooo',2,'blue',3],
- ['boss','BOSS',3,'lime',6]
+ ['boss','NAIWA',3,'lime',6]
 ]
 let playing=false,sound=true,context,note=0
 function audioIcon(){

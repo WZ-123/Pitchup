@@ -50,7 +50,7 @@ async function load(config){
    meshes.push(o)
  })
  if(index===8){
-   config.poseTail=prepareWuTail(meshes)
+   config.poseTail=prepareWuTail(meshes,bones.Body.bone.getWorldPosition(new T.Vector3()))
    const iris=meshes.find(m=>m.material.name.includes('Butter'))
    iris.material=new T.MeshBasicMaterial({color:0xffe33e})
    // Offset both pupils in the same face-space direction despite the opposite lid slopes.
@@ -126,7 +126,7 @@ async function init(){
 }
 // LongCat's tail is a curled tube. Its four bones leave kinks when fully
 // straightened, so pose the original cross-sections along a continuous arc.
-function prepareWuTail(meshes){
+function prepareWuTail(meshes,spineEnd){
  const parts=meshes.filter(m=>m.userData.part==='Tail')
  const rings=[],lookup=new Map()
  // The GLB stores ten points per ring, duplicated at facet and stripe seams.
@@ -148,8 +148,13 @@ function prepareWuTail(meshes){
  const centers=rings.map(r=>r.reduce((v,a)=>v.add(a.point),new T.Vector3()).divideScalar(r.length))
  const lengths=centers.map((c,i)=>i?c.distanceTo(centers[i-1]):0)
  rings.forEach((r,i)=>r.forEach(({point})=>point.sub(centers[i])))
- const tucked=[0,.34,1.12,1.75,1.93,2,2.06,2.24,2.49,2.73,2.88]
- const x=new T.Vector3(1,0,0),z=new T.Vector3(0,0,1)
+ // Body is the last spinal joint between the hips. The first segment
+ // stays inside the rump. Keep the original arc length outside the coat.
+ const exit=spineEnd.clone().add(new T.Vector3(.44,.37,0))
+ const outside=lengths.reduce((a,b)=>a+b,0)
+ const scale=outside/(outside-lengths[1])
+ const tucked=[0,.42,.72,.94,1.12,1.35,1.74,2.04,2.37,2.68]
+ const x=new T.Vector3(1,0,0),y=new T.Vector3(0,1,0),z=new T.Vector3(0,0,1)
  const base=new T.Quaternion(),frame=new T.Quaternion(),center=new T.Vector3(),v=new T.Vector3()
  let previous
  return (p,t)=>{
@@ -158,22 +163,28 @@ function prepareWuTail(meshes){
    const lift=T.MathUtils.smoothstep(p,0,1)
    const rise=T.MathUtils.smoothstep(p,.18,.84)
    const straight=T.MathUtils.smoothstep(p,.34,.82)
-   const tilt=T.MathUtils.lerp(-1.22,Math.PI/2-.075,rise)
+   const tilt=T.MathUtils.lerp(-1.05,Math.PI/2-.045,rise)
    base.setFromAxisAngle(z,tilt).multiply(frame.setFromAxisAngle(x,-Math.PI*(1-lift)))
-   // Bring the base up to the rump as the tail clears the hind legs.
-   // Keep the raised shaft in the viewing plane and bend only the tip.
-   center.set(2+.04*rise,.97+.62*T.MathUtils.smoothstep(p,.46,1),-.04)
+   // Sweep behind the hips while uncoiling, then return to the side view.
+   const sweep=T.MathUtils.smoothstep(p,.19,.48)*(1-T.MathUtils.smoothstep(p,.52,.79))
+   base.premultiply(frame.setFromAxisAngle(y,.55*sweep))
    const tip=.26+.07*Math.sin(t*2.5)
-   const angles=tucked.map((a,i)=>T.MathUtils.lerp(a,tip*T.MathUtils.smoothstep(i,8,10),straight))
+   const angles=tucked.map((a,i)=>T.MathUtils.lerp(a,tip*T.MathUtils.smoothstep(i,7,9),straight))
    rings.forEach((ring,i)=>{
-     const angle=angles[Math.min(i,angles.length-1)]
-     if(i){
-       frame.setFromAxisAngle(z,angles[i-1]).premultiply(base)
-       center.addScaledVector(v.copy(x).applyQuaternion(frame),lengths[i])
+     if(i<2){
+       center.copy(i===0?spineEnd:exit)
+       // Keep both centers fixed. Turn the outer ring perpendicular to the
+       // shaft so its projected thickness does not collapse at high angles.
+       if(i===0)frame.identity()
+       else frame.copy(base)
+     }else{
+       const j=i-2,angle=angles[j]
+       frame.setFromAxisAngle(z,angle).premultiply(base)
+       center.addScaledVector(v.copy(x).applyQuaternion(frame),lengths[i]*scale)
+       frame.setFromAxisAngle(z,(angle+(angles[j+1]??angle))/2).premultiply(base)
      }
-     frame.setFromAxisAngle(z,i?(angles[i-1]+angle)/2:angle).premultiply(base)
      ring.forEach(({point,refs},j)=>{
-       const theta=j*Math.PI/5,r=point.length()
+       const theta=j*Math.PI/5,r=point.length()*(i===1?1.13:1)
        v.set(0,r*Math.sin(theta),-r*Math.cos(theta)).applyQuaternion(frame).add(center)
        for(const {pos,i} of refs)pos.setXYZ(i,v.x,v.y,v.z)
      })
@@ -409,7 +420,7 @@ function draw(index,p,r,angry,t,matrix,rage=0,laughAge=-1,wu,attackAge=-1){
    })
  }
  if(index===8){
-   // The curled tail bone starts low. Follow the dorsal coat above the hips.
+   // Keep the petting area on the dorsal coat just ahead of the fixed tail base.
    const x=1.64
    const spine=new T.Vector3(x,1.85+backCurve(x)*lift,.18).applyMatrix4(root.matrixWorld).project(camera)
    target.spine={x:300+300*spine.x,y:200-200*spine.y,rx:36,ry:21,angle:12+16*rage}

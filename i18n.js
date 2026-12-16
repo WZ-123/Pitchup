@@ -54,7 +54,7 @@ const i18n = (() => {
   rajangTip:['摸摸胸口和上臂！','摸摸胸口和上臂！','Pet my chest or upper arms!','Caresse mon torse ou le haut de mes bras !','Streichle Brust oder Oberarme!','¡Acaricia el pecho o la parte alta de los brazos!'],
   wu:['老吴','老吳','Wu','Wu','Wu','Wu'],
   wuTip:['吧唧时轻摸头或尾巴根！','咀嚼時輕摸頭或尾巴根！','While I chew, pet my head or tail base!','Quand je mâche, caresse ma tête ou la base de ma queue !','Beim Kauen Kopf oder Schwanzansatz streicheln!','Mientras mastico, acaricia mi cabeza o la base de la cola.'],
-  boss:['大魔王','大魔王','Final Boss','Boss final','Endboss','Jefe final'],
+  boss:['奶娃','奶娃','Naiwa','Naiwa','Naiwa','Naiwa'],
   bossTip:['揉揉肚子，逗我笑！','揉揉肚子，逗我笑！','Rub my belly to make me laugh!','Chatouille-moi le ventre !','Kitzle mich am Bauch!','¡Hazme cosquillas en la barriga!']
  }
  for(const [key,row] of Object.entries(messages)){
