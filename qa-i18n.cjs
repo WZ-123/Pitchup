@@ -2,7 +2,7 @@ const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
 const url=process.env.QA_URL||pathToFileURL(require('node:path').resolve('dist/index.html')).href
-const cases={'zh-CN':'小狗','zh-TW':'小狗',en:'Puppy',fr:'Chiot',de:'Welpe',es:'Cachorro'}
+const cases={'zh-CN':'小狗','zh-TW':'小狗',en:'Puppy',fr:'Chiot',de:'Welpe',es:'Cachorro',ja:'子犬'}
 async function main(){
  const browser=await chromium.launch({headless:true,args:['--mute-audio','--enable-unsafe-swiftshader']})
  try{
@@ -33,6 +33,12 @@ async function main(){
    await p.click('#roster')
    assert.equal(await p.locator('.gridlist button').count(),9)
    if(code==='fr')await shot('fr')
+   if(code==='ja'){
+     assert.match(await p.innerText('h2'),/^動物図鑑/)
+     assert.equal(await p.innerText('#action'),'チャレンジ開始')
+     assert.equal(await p.innerText('#hint'),'好きなところをなでてね！')
+     await shot('ja-roster')
+   }
    await p.click('#dismiss')
    for(const [width,height] of [[320,480],[568,320],[390,844]]){
      await p.setViewportSize({width,height})
@@ -97,6 +103,14 @@ async function main(){
    await prefer([tag])
    assert.equal(await lang(),expected)
  }
+ await prefer(['ja-JP'])
+ assert.equal(await lang(),'ja')
+ await change('en')
+ await change('ja')
+ await p.reload()
+ await p.waitForFunction(()=>animals.length===10)
+ assert.equal(await lang(),'ja')
+ await shot('ja')
  await change('es')
  await p.click('#audio')
  await p.click('#roster')
@@ -104,7 +118,7 @@ async function main(){
  await p.waitForTimeout(450)
  await shot('es')
  assert.deepEqual(errors,[])
- console.log('Six languages, nine levels, browser preferences and persistence passed')
+ console.log('Seven languages, nine levels, browser preferences and persistence passed')
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1})
