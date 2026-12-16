@@ -9,7 +9,7 @@ const server=http.createServer((req,res)=>{
   file=decodeURIComponent(url.pathname).slice(1).replace(/(^|\/)$/,'$1index.html')
  }catch{res.writeHead(400).end();return}
  if(!['index.html','dist/index.html','game.js','models.bundle.js'].includes(file)
-    && !/^Sound_track\/(?:Maracas Cobra\/maracas Cobra \d{2}|Ocarina\/ocarina \d{2}|Pipa\/pipa \d{2}|Flute\/flute \d{2}(?:-[a-z]+)?|Battery\/battery \d{2})\.wav$/.test(file)){
+    && !/^Sound_track\/(?:Maracas Cobra\/maracas Cobra \d{2}|Ocarina\/ocarina \d{2}|Pipa\/pipa \d{2}|Flute\/flute \d{2}(?:-[a-z]+)?|Battery\/battery \d{2}|Trompets\/trompets \d{2})\.wav$/.test(file)){
   res.writeHead(404).end();return
  }
  res.setHeader('Content-Type',types[path.extname(file)])

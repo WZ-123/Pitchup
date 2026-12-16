@@ -138,6 +138,7 @@ const maracasCobraTracks=window.embeddedCobraTracks??Array.from({length:15},(_,i
 const petMusic={
  MOUSE:{folder:'Battery',prefix:'battery ',count:30},
  DOG:{folder:'Flute',prefix:'flute ',count:9},
+ TIGER:{folder:'Trompets',prefix:'trompets ',count:30},
  RAVEN:{folder:'Pipa',prefix:'pipa ',count:30},
  TURTLE:{folder:'Ocarina',prefix:'ocarina ',count:30}
 }
