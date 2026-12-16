@@ -2,7 +2,7 @@ const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
 const url=process.env.QA_URL||pathToFileURL(require('node:path').resolve('dist/index.html')).href
-const cases={'zh-CN':'小狗','zh-TW':'小狗',en:'Puppy',fr:'Chiot',de:'Welpe',es:'Cachorro',ja:'子犬'}
+const cases={'zh-CN':'小狗','zh-TW':'小狗',en:'Puppy',fr:'Chiot',de:'Welpe',es:'Cachorro',ja:'子犬',ru:'Щенок'}
 async function main(){
  const browser=await chromium.launch({headless:true,args:['--mute-audio','--enable-unsafe-swiftshader']})
  try{
@@ -23,6 +23,9 @@ async function main(){
  await p.waitForFunction(()=>animals.length===10,null,{timeout:10000})
  assert.equal(await lang(),'zh-TW')
  await p.click('#language')
+ const ja=await p.locator('.languages [value=ja]').boundingBox()
+ const ru=await p.locator('.languages [value=ru]').boundingBox()
+ assert(ja.y===ru.y&&ja.x<ru.x&&Math.abs(ja.width-ru.width)<1)
  await shot('menu')
  await p.click('#dismiss')
  await p.click('#audio')
@@ -33,6 +36,10 @@ async function main(){
    await p.click('#roster')
    assert.equal(await p.locator('.gridlist button').count(),9)
    if(code==='fr')await shot('fr')
+   if(code==='ru'){
+     assert.match(await p.innerText('h2'),/^Животные/)
+     await shot('ru-roster')
+   }
    if(code==='ja'){
      assert.match(await p.innerText('h2'),/^動物図鑑/)
      assert.equal(await p.innerText('#action'),'チャレンジ開始')
@@ -103,6 +110,10 @@ async function main(){
    await prefer([tag])
    assert.equal(await lang(),expected)
  }
+ await prefer(['ru-RU'])
+ assert.equal(await lang(),'ru')
+ assert.equal(await p.innerText('#action'),'Начать')
+ await shot('ru')
  await prefer(['ja-JP'])
  assert.equal(await lang(),'ja')
  await change('en')
@@ -118,7 +129,7 @@ async function main(){
  await p.waitForTimeout(450)
  await shot('es')
  assert.deepEqual(errors,[])
- console.log('Seven languages, nine levels, browser preferences and persistence passed')
+ console.log('Eight languages, nine levels, browser preferences and persistence passed')
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

@@ -172,9 +172,16 @@ h1{white-space:nowrap}
 #hint[data-alert=true]{background:#c71843;color:white}
 .languages{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .languages button{min-height:46px}
-.languages button:first-child,.languages button:last-child:nth-child(even){grid-column:span 2}
+.languages button:first-child{grid-column:span 2}
 html:lang(ja){--display:Display,"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",system-ui,sans-serif}
 html:lang(ja) #hint{line-break:strict}
+html:lang(ru) :is(.controls,#stage,dialog){--display:Arial,system-ui,sans-serif;font-family:var(--display)}
+html:lang(ru) h1{font-size:clamp(20px,6.2vw,30px)}
+html:lang(ru) h2{font-size:clamp(19px,5.5vw,25px)}
+html:lang(ru) .caption{gap:5px;font-size:15px}
+@media(orientation:landscape) and (max-height:560px){
+ html:lang(ru) .identity h1{font-size:clamp(15px,2.8vw,24px)}
+}
 .languages [aria-pressed=true]{background:var(--lime)}
 .languages [aria-pressed=true]::before{content:"✓ ";}
 @media(max-width:410px){header{gap:10px}.brand{font-size:7.4vw}}
