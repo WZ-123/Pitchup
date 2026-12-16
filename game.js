@@ -113,25 +113,45 @@ const petMusic={
  RAVEN:{folder:'Pipa',prefix:'pipa ',count:30},
  TURTLE:{folder:'Ocarina',prefix:'ocarina ',count:30}
 }
-function playPetMusic(){
- const track=maracasCobraTracks[Math.floor(Math.random()*maracasCobraTracks.length)]
+let instrumentAudio,fadeTimer
+function stopInstrument(){
+ clearInterval(fadeTimer)
+ if(!instrumentAudio)return
+ instrumentAudio.pause()
+ instrumentAudio=null
+}
+function fadeInstrument(){
+ if(!instrumentAudio)return
+ clearInterval(fadeTimer)
+ const start=performance.now(),volume=instrumentAudio.volume
+ fadeTimer=setInterval(()=>{
+   const remaining=1-(performance.now()-start)/300
+   if(remaining<=0||instrumentAudio.ended)stopInstrument()
+   else instrumentAudio.volume=volume*remaining
+ },25)
+}
+function playTrack(track){
+ stopInstrument()
  const audio=new Audio(track)
+ instrumentAudio=audio
  audio.volume=.65
- audio.play().catch(()=>{})
+ audio.play().catch(()=>{if(instrumentAudio===audio)stopInstrument()})
+}
+function playPetMusic(){
+ playTrack(maracasCobraTracks[Math.floor(Math.random()*maracasCobraTracks.length)])
 }
 function playInstrumentTrack(instrument){
  const {folder,prefix,count,suffix}=instrument
  const number=String(Math.floor(Math.random()*count)+1).padStart(2,'0')
  const label=suffix?'-'+suffix[Number(number)-1]:''
  const track=`Sound_track/${encodeURIComponent(folder)}/${encodeURIComponent(prefix+number+label+'.wav')}`
- const audio=new Audio(track)
- audio.volume=.65
- audio.play().catch(()=>{})
+ playTrack(track)
 }
 let eelStart=null, restUntil=0, lastTick=0, shy=0
 let eelDragging=false, eelAnchor=null
 const restTime=1500
 function releaseEel(now){
+ if(eelStart!==null)fadeInstrument()
  if(eelStart!==null)restUntil=(eelDragging?lastTick:now)+restTime
  eelStart=null
  eelAnchor=null
@@ -148,6 +168,7 @@ function adjust(deltaMs,now){
  anger[index]=Math.max(0,Math.min(1,-mood/angerMs))
  irritatedUntil=deltaMs<0?now+380:0
  if(finished()){
+   fadeInstrument()
    finish=now;showUntil=0
    if(index===7&&lost())hideHand()
    if(index===9&&scores[index]===1){
@@ -224,15 +245,19 @@ function laughAge(ms){
 $('#audio').onclick=()=>{
  sound=!sound;audioIcon();unlock()
  const age=laughAge(performance.now())
- if(!sound){window.petSounds.stop();window.wuAudio.silence();window.pet3D?.stopLaugh();context?.suspend()}
- else if(index===7&&lost())window.petSounds.idle(7,0,1,performance.now(),context,attackAge(performance.now()))
+ if(!sound){stopTouchAudio();window.wuAudio.silence();window.pet3D?.stopLaugh();context?.suspend()}
+ else if(index===7&&lost())window.petSounds.resumeAttack(context,attackAge(performance.now()))
  else if(index===8)wu.syncAudio(performance.now())
  else if(age>=0&&age<12)window.pet3D.playLaugh(context,age)
 }
 const keys=['C4','D4','E4','F4','G4','A4','B4','C5']
 $('#progress').innerHTML='<i></i>'.repeat(20)
+function stopTouchAudio(){
+ stopInstrument()
+ window.petSounds.stop(0)
+}
 function select(i){
- window.petSounds.stop()
+ stopTouchAudio()
  wu.cancel()
  window.pet3D?.stopLaugh()
  releaseEel(performance.now())
@@ -386,7 +411,7 @@ let refreshPanel
 function showPanel(title,body,redraw){
  refreshPanel=redraw
  if(!panel.open){
-   window.petSounds.stop()
+   stopTouchAudio()
    if(index===8)wu.pause(performance.now())
    pointer=null;hideHand();releaseEel(performance.now())
  }
@@ -456,7 +481,7 @@ action.onclick=()=>{
    else select(adjacentLevel(1))
  }else start()
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){window.petSounds.stop();if(playing&&!panel.open)pause()}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopTouchAudio();if(playing&&!panel.open)pause()}})
 function resize(){
  const {width,height}=stage.getBoundingClientRect()
  if(!width||!height)return
@@ -549,12 +574,13 @@ pet.onpointerup=pet.onpointercancel=pet.onlostpointercapture=e=>{
  const now=performance.now()
  if(index===8)wu.up(now,e.type!=='pointerup')
  if(index===4){tickEel(e.timeStamp);releaseEel(e.timeStamp)}
- window.petSounds.release()
+ if(e.type!=='pointerup')stopTouchAudio()
+ else if(index!==4)fadeInstrument()
  pointer=null
  hand.classList.remove('pressing')
  if(e.pointerType!=='mouse'||e.type==='pointercancel')hideHand()
 }
-window.addEventListener('blur',()=>{window.petSounds.stop();if(index===8)wu.pause(performance.now());releaseEel(performance.now());pointer=null;hideHand()})
+window.addEventListener('blur',()=>{stopTouchAudio();if(index===8)wu.pause(performance.now());releaseEel(performance.now());pointer=null;hideHand()})
 function preference(hit,px,py,inside){
  if(index===0)return 1
  if(index===2)return inside?1:0
@@ -608,7 +634,7 @@ pet.onpointermove=e=>{
  }
  if(strokeSign&&sound){
    if(scores[index]===1)window.petSounds.success(index,context)
-   else window.petSounds.stroke(index,strokeSign,anger[index],now,context)
+   else window.petSounds.stroke(index,strokeSign,anger[index],context)
  }
  last=q
  update()
@@ -617,8 +643,8 @@ function render(ms){
  if(index===8)wu.tick(ms)
  // Allow queued input to arrive before the frame advances contact past release.
  tickEel(eelDragging?ms:ms-40)
- if(sound&&(pointer===null||scores[index]>0)&&!panel.open&&document.hasFocus()&&!document.hidden&&(playing||lost()&&finish)){
-   window.petSounds.idle(index,scores[index],anger[index],ms,context,attackAge(ms))
+ if(sound&&playing&&!panel.open){
+   window.petSounds.idle(index,scores[index],anger[index],context)
  }
  let t=ms/1000,p=scores[index]
  const resting=index===4&&!finished()&&ms<restUntil

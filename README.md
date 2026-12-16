@@ -52,9 +52,9 @@ game.js 的 animals 数组保留原五只动物，收到 petsready 事件后追�
 
 ## 抚摸音效
 
-小猫、小狗、金狮子和渡鸦共用左侧音效开关。好感度满时只播放一轮开心声。挑战过程中，正确滑动时循环播放享受声，松手后按好感度或不悦值循环播放开心声或恼火声。已有不悦且摸错时播放警告，不悦满后金狮子播放一轮咆哮和捶地声，其他角色循环播放完全生气的声音，重试或切换角色后停止。小狗和渡鸦保留三种负面录音，正常玩法只触发正向两种。
+正确滑动时，小猫、小狗、金狮子和渡鸦会持续发声。停止滑动约 0.35 秒后，根据好感度或不悦值回应一次。通关或完全生气时也只播放一次。每次触摸只保留一段乐器声，松手后约 0.3 秒淡出，切换角色、暂停、静音或取消触摸时停止。运行 `node qa-audio-stop.cjs` 检查松手、快速连点、取消和切换时音源是否停止。
 
-小猫摸错出现不悦后，依次循环播放 audio/kitten-warning 中的 growl-1 和 growl-2。松手后仍不悦会继续低吼，重新摸错切到下一段，重开从第一段开始。不悦满时改为循环播放同目录的 hiss-1、hiss-2、hiss-3。老吴出场使用 audio/kitten-pet 的三段 combo，之后的警告与哈气用 audio/kitten-warning，咀嚼用 audio/kitten-chew。
+小猫摸错时交替播放 audio/kitten-warning 中的 growl-1 和 growl-2，重开从第一段开始。不悦满时依次选用同目录的 hiss-1、hiss-2、hiss-3，每次只播放一段。老吴出场使用 audio/kitten-pet 的三段 combo，之后的警告与哈气用 audio/kitten-warning，咀嚼用 audio/kitten-chew。
 
 [小狗、渡鸦和老虎的抚摸实录](qa-audio/petting.mp4) · [素材与授权记录](audio/pets/README.md)。老虎的喷气声来自 [Quick Sounds](https://quicksounds.com/sound/4401/tiger-chuff)，发布游戏时保留署名。
 
