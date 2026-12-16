@@ -135,8 +135,19 @@ function endEelContact(end,completed){
 const maracasCobraTracks=window.embeddedCobraTracks??Array.from({length:15},(_,i)=>
  `Sound_track/Maracas%20Cobra/maracas%20Cobra%20${String(i+1).padStart(2,'0')}.wav`
 )
+const petMusic={
+ RAVEN:{folder:'Pipa',prefix:'pipa ',count:30}
+}
 function playPetMusic(){
  const track=maracasCobraTracks[Math.floor(Math.random()*maracasCobraTracks.length)]
+ const audio=new Audio(track)
+ audio.volume=.65
+ audio.play().catch(()=>{})
+}
+function playInstrumentTrack(instrument){
+ const {folder,prefix,count}=instrument
+ const number=String(Math.floor(Math.random()*count)+1).padStart(2,'0')
+ const track=`Sound_track/${encodeURIComponent(folder)}/${encodeURIComponent(prefix+number+'.wav')}`
  const audio=new Audio(track)
  audio.volume=.65
  audio.play().catch(()=>{})
@@ -479,6 +490,8 @@ pet.onpointerdown=e=>{
    const now=performance.now()
    wu.contact(window.pet3D.hit(last.x,last.y),now)
  }
+ const instrument=petMusic[levels[index][1]]
+ if(instrument&&!finished()&&e.target.closest('#animal')&&sound)playInstrumentTrack(instrument)
  if(index===4&&!finished()&&e.target.closest('#animal')){
    contactEel(e.timeStamp)
    if(sound)playPetMusic()
