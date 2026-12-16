@@ -11,7 +11,7 @@ async function check(engine) {
     page.on('pageerror', e=>errors.push(e.message))
     await page.goto(process.env.QA_URL || 'http://127.0.0.1:5173/dist/')
     const supports3D=await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl2'))
-    if(supports3D)await page.waitForSelector('#model:visible',{timeout:5000})
+    if(supports3D)await page.waitForFunction(()=>animals.length===10,null,{timeout:5000})
     console.log(engine.name(),supports3D?'3D':'SVG fallback')
     for(const [width,height] of sizes) {
       await page.setViewportSize({width,height})

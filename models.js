@@ -1,3 +1,9 @@
+import {poseRajang} from './rajang.js'
+import {petSounds} from './pet-sounds.js'
+window.petSounds=petSounds
+import {createWu,silence} from './wu.js'
+window.wuAudio={createWu,silence}
+import {prepareBoss,poseBoss,playLaugh,stopLaugh} from './boss.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import cat from './Kitten.glb'
@@ -5,18 +11,18 @@ import turtle from './Turtle.glb'
 
 import mouse from './Mouse.glb'
 import tiger from './Tiger.glb'
-import gorilla from './Gorilla.glb'
+import rajang from './mobile/arena/glb/Rajang.glb'
 import longCat from './LongCat.glb'
 import boss from './FinalBoss.glb'
 
 // Camera framing in the game's 600 × 400 play area, with local-space hint centers.
 const roster=[
- {index:0,data:cat,scale:127,yaw:-.52,x:-39,y:-130,center:[0,1.55,.22],radius:[94,55]},
- {index:2,data:turtle,scale:157,yaw:-1.06,x:17,y:-73,center:[0,.63,1.13],radius:[57,47]},
+ {index:1,data:cat,scale:127,yaw:-.52,x:-39,y:-130,center:[0,1.55,.22],radius:[94,55]},
+ {index:3,data:turtle,scale:157,yaw:-1.06,x:17,y:-73,center:[0,.63,1.13],radius:[57,47]},
  {index:5,data:mouse,name:'小老鼠',scale:150,yaw:-.32,x:-16,y:-127,center:[0,1.17,.32],radius:[72,53]},
  {index:6,data:tiger,name:'老虎',scale:110,yaw:-.42,x:-30,y:-124,center:[0,1.84,.44],radius:[85,55]},
- {index:7,data:gorilla,name:'大猩猩',scale:92,yaw:-.21,x:5,y:-123,center:[0,1.02,.55],radius:[51,32]},
- {index:8,data:longCat,name:'长条猫',scale:96,yaw:0,x:-10,y:-122,center:[0,1.62,.53],radius:[103,31]},
+ {index:7,data:rajang,name:'金狮子',scale:61,yaw:-.16,x:6,y:-126,center:[1.53,2.23,.63],radius:[35,24]},
+ {index:8,data:longCat,name:'老吴',rage:.99,scale:96,yaw:0,x:-10,y:-122,center:[-1.94,1.92,.85],radius:[58,42]},
  {index:9,data:boss,name:'最终 Boss',scale:68,yaw:-.18,x:0,y:-128,center:[0,1.82,1],radius:[47,29]}
 ]
 
@@ -43,13 +49,37 @@ async function load(config){
    o.frustumCulled=false
    meshes.push(o)
  })
+ if(index===8){
+   const iris=meshes.find(m=>m.material.name.includes('Butter'))
+   iris.material=new T.MeshBasicMaterial({color:0xffe33e})
+   // Offset both pupils in the same face-space direction despite the opposite lid slopes.
+   const eyes=new T.Group()
+   for(const [x,y,angle,w] of [[-2.40,1.87,-.33,.29],[-1.68,2.08,.75,.36]]){
+     const eye=new T.Group()
+     eye.position.set(x,y,1.21)
+     eye.rotation.z=angle
+     for(const [width,height,z,color,offset] of [[w,.116,0,0x160e0e,0],[w-.034,.078,.026,0xffdf26,0],[.083,.053,.052,0x100b0c,.035]]){
+       const patch=new T.Mesh(new T.SphereGeometry(1,20,10),new T.MeshBasicMaterial({color}))
+       patch.scale.set(width,height,.014)
+       patch.position.set(offset?w*.32:0,offset&&angle>0?.008:offset,z)
+       if(offset)patch.rotation.z=-angle*.65
+       eye.add(patch)
+     }
+     eyes.add(eye)
+   }
+   root.add(eyes)
+   bones.Head.bone.attach(eyes)
+   bones.Head.glare=eyes
+ }
+ if(index===9)prepareBoss(meshes,bones)
+ if(index===3)config.poseNeck=prepareTurtle(meshes,bones.Head)
  root.scale.setScalar(scale)
  root.rotation.order='YXZ'
  root.rotation.y=yaw
  root.position.set(x,y,0)
  root.visible=false
  scene.add(root)
- pets.set(index,{root,bones,meshes,config})
+ pets.set(index,{root,bones,meshes,config,arch:index===8?prepareArch(root,meshes):null})
 }
 async function init(){
  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
@@ -69,33 +99,125 @@ async function init(){
  }))
  scene.add(shadow)
  await Promise.all(roster.map(load))
- window.pet3D={draw,hit,shadow}
+ window.pet3D={draw,hit,shadow,playLaugh,stopLaugh}
  // Use the actual models for portraits, in the same lighting as the play area.
  const icon=document.createElement('canvas')
  icon.width=300
  icon.height=175
  const ctx=icon.getContext('2d')
- const portraits=roster.map(({index,name})=>{
-   draw(index,0,0,false,0,new DOMMatrix())
+ const portraits=roster.map(({index,name,rage=0})=>{
+   draw(index,0,0,rage>0,0,new DOMMatrix(),rage)
    const factor=canvas.width/600
    ctx.clearRect(0,0,300,175)
    ctx.drawImage(canvas,0,8*factor,canvas.width,350*factor,0,0,300,175)
-   return {index,name,portrait:icon.toDataURL()}
+   return {index,name,rage,portrait:icon.toDataURL()}
  })
  canvas.hidden=true
  window.dispatchEvent(new CustomEvent('petsready',{detail:portraits}))
+}
+// Bend the coat and its stripes together. Keep the shoulder and hip joints fixed.
+function prepareArch(root,meshes){
+ const body=meshes.filter(m=>m.userData.part==='Body')
+ const curve=x=>Math.max(0,1-(x/1.85)**2)**2
+ const original=body.map(m=>m.geometry.attributes.position.array.slice())
+ const coat=body.find(m=>m.material.name.includes('Coat')).material
+ const tufts=[]
+ for(let i=0;i<14;i++){
+   const x=-1.49+i*.224
+   const w=.18+.045*Math.cos(i*2),h=.29+.085*Math.sin(i*2.45)
+   const geometry=new T.BufferGeometry()
+   geometry.setAttribute('position',new T.Float32BufferAttribute([
+     -w,0,.07, w,0,.07, 0,-.04,.39, 0,0,-.19, .09+x*.056,h,.14
+   ],3))
+   geometry.setIndex([0,2,4,2,1,4,1,3,4,3,0,4])
+   geometry.computeVertexNormals()
+   const tuft=new T.Mesh(geometry,coat)
+   tuft.userData.part='Body'
+   root.add(tuft)
+   meshes.push(tuft)
+   tufts.push({tuft,x})
+ }
+ let previous=-1
+ return rage=>{
+   const lift=.76*rage
+   if(previous===rage)return lift
+   previous=rage
+   body.forEach(({geometry},j)=>{
+     const pos=geometry.attributes.position,base=original[j]
+     for(let i=0;i<pos.count;i++){
+       const bend=curve(base[i*3])
+       pos.setY(i,base[i*3+1]+bend*lift)
+       pos.setZ(i,base[i*3+2]*(1+.14*bend*rage))
+     }
+     pos.needsUpdate=true
+     geometry.computeVertexNormals()
+   })
+   for(const {tuft,x} of tufts){
+     tuft.position.set(x,2.08+curve(x)*lift,0)
+     tuft.rotation.z=Math.atan(-4*x/1.85**2*(1-(x/1.85)**2)*lift)
+     tuft.scale.setScalar(Math.max(.001,rage))
+   }
+   return lift
+ }
+}
+// The imported neck is a three-ring tube skinned entirely to Head.
+// Keep its last ring with the skull and place the first two in shell space.
+function prepareTurtle(meshes,head){
+ const pivot=head.bone.getWorldPosition(new T.Vector3())
+ const rim=[],neck=[]
+ for(const mesh of meshes){
+   const part=mesh.userData.part
+   if(part!=='Shell'&&part!=='Body'&&!(part==='Head'&&mesh.material.name.includes('Chartreuse')))continue
+   const pos=mesh.geometry.attributes.position
+   for(let i=0;i<pos.count;i++){
+     const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+     if(part==='Body'){
+       // Keep the shoulders behind the open rim as the upper shell rises.
+       if(z>.3)rim.push({pos,i,y,lift:(y-.42)*1.25*T.MathUtils.smoothstep(z,.3,.55)})
+     }else if(part==='Shell'){
+       // Split the two lips along the underside of the gold trim.
+       const upper=y>.51||Math.abs(y-.45)<.001||
+         Math.abs(y-.405)<.001
+       const lift=T.MathUtils.smoothstep(z,.22,.91)*(upper ? .30 : -.18)
+       if(lift)rim.push({pos,i,y,lift})
+     }else if(z<.6||Math.abs(z+.414*(y-.457)-.797)<.003){
+       // The middle ring lies in a tilted plane in the bind pose.
+       const base=z<.6
+       neck.push({pos,i,x:x*.82,y:(y-(base ? .362 : .457))*.8,z:base ? .55 : .97})
+     }
+   }
+ }
+ return (p,r,close,t)=>{
+   const open=1-close
+   const size=.9-.38*r-.29*close
+   const cy=.63+.30*p-.17*r+.012*Math.sin(t*2)
+   const cz=1.37+.31*p-.39*r-.56*close
+   move('Head',0,cy-pivot.y-size*(.63-pivot.y),cz-pivot.z-size*(1.13-pivot.z),size)
+   for(const {pos,i,y,lift} of rim){
+     pos.setY(i,y+lift*open)
+     pos.needsUpdate=true
+   }
+   // Undo the head transform so rendering and ray tests use the same bend.
+   const radius=Math.min(1,size*1.45)*open
+   for(const {pos,i,x,y,z} of neck){
+     pos.setXYZ(i,x*radius/size,.63+(.46+y*radius-cy)/size,
+       1.13+(Math.min(z,cz-.04)-cz)/size)
+     pos.needsUpdate=true
+   }
+ }
 }
 function move(part,x,y,z,scale=1){
  const {bone,base,inverse}=current.bones[part]
  bone.position.set(x,y,z).applyQuaternion(inverse).add(base)
  bone.scale.setScalar(scale)
 }
-function draw(index,p,r,angry,t,matrix){
+function draw(index,p,r,angry,t,matrix,rage=0,laughAge=-1,wu,attackAge=-1){
  current=pets.get(index)
  canvas.hidden=!current
  if(!current)return
  const {root,bones,meshes,config}=current
- const isTurtle=index===2
+ current.arch?.(rage)
+ const isTurtle=index===3
  for(const pet of pets.values())pet.root.visible=pet===current
  const w=600*matrix.a,h=400*matrix.d
  const ratio=Math.min(devicePixelRatio,2,1800/w)
@@ -109,13 +231,12 @@ function draw(index,p,r,angry,t,matrix){
  shadow.position.applyQuaternion(camera.quaternion)
  shadow.quaternion.copy(camera.quaternion)
  shadow.scale.set(isTurtle?515:config.index===8?585:405,isTurtle?94:52,1)
+ const face=index===9?poseBoss(current,laughAge,p,t):0
  const head=bones.Head
  if(!isTurtle){
-   if(index!==9){
+   if(index!==8&&index!==9){
     head.bone.quaternion.copy(head.rotation)
     head.bone.rotateZ((.025+.13*p)*Math.sin(t*2.5))
-   }else{
-     root.position.y=config.y+Math.abs(Math.sin(t*10))*p*4
    }
    const tail=bones['Tail.01']
    if(tail){
@@ -126,7 +247,7 @@ function draw(index,p,r,angry,t,matrix){
    const close=T.MathUtils.smoothstep(r,.75,1)
    const tuck=.48*r+.52*close
    root.position.y=-73-49*r
-   move('Head',0,.34*p-.1*r+.012*Math.sin(t*2),.34*p-.72*tuck,1-.76*tuck)
+   config.poseNeck(p,r,close,t)
    for(const key of Object.keys(bones)){
      if(!/Flipper|Tail/.test(key))continue
      const {base,inverse}=bones[key]
@@ -134,24 +255,39 @@ function draw(index,p,r,angry,t,matrix){
      move(key,-pos.x*tuck,.18*tuck,-pos.z*tuck,1-.84*tuck)
    }
  }
+ if(index===8){
+   const age=t*1000-wu?.since
+   const attack=wu?.phase==='hiss'
+   const raise=attack?T.MathUtils.smoothstep(age,0,150)*(1-T.MathUtils.smoothstep(age,155,310)):0
+   const slash=attack?T.MathUtils.smoothstep(age,145,270)*(1-T.MathUtils.smoothstep(age,290,550)):0
+   const leg=bones['Foreleg.R']
+   const axis=new T.Vector3(0,0,1).applyQuaternion(leg.inverse)
+   leg.bone.quaternion.copy(leg.rotation).premultiply(new T.Quaternion().setFromAxisAngle(axis,1.72*raise-.43*slash))
+   const paw=bones['FrontPaw.R']
+   paw.bone.scale.setScalar(1+.75*(raise+slash))
+   root.position.x=config.x+12*raise+3*slash
+   head.glare.visible=angry
+ }
+ const impact=index===7?poseRajang(current,attackAge,camera):null
  const blink=Math.max(0,1-Math.abs((t%3.7)-3.4)*11)
  for(const mesh of meshes){
    mesh.visible=!isTurtle||r<.995||['Body','Shell'].includes(mesh.userData.part)
-   mesh.boundingSphere=null
+   if(mesh.isSkinnedMesh)mesh.boundingSphere=null
    if(!mesh.morphTargetInfluences)continue
    const weights=mesh.morphTargetInfluences,keys=mesh.morphTargetDictionary
    if(keys.Laugh!==undefined){
-     const hands=T.MathUtils.smoothstep(p,.72,1)
-     weights[keys.Laugh]=T.MathUtils.smoothstep(p,.12,.62)*(1-hands)
-     weights[keys.HandsUp]=hands
+     const open=face[mesh.userData.facePose]||0
+     weights[keys.Laugh]=/Leg|Foot/.test(mesh.userData.part)?0:T.MathUtils.smoothstep(p,.12,.62)*(1-open)
+     weights[keys.HandsUp]=open
    }
    if(keys.Angry===undefined)continue
    weights[keys.Angry]=angry?1:0
-   weights[keys.Happy]=angry?0:Math.min(1,p*1.6)
-   weights[keys.Blink]=angry?0:blink*(1-weights[keys.Happy])
+   weights[keys.Happy]=angry||index===9?0:Math.min(1,p*1.6)
+   weights[keys.Blink]=angry||laughAge>=0?0:blink*(1-weights[keys.Happy])
  }
  renderer.render(scene,camera)
  const center=new T.Vector3(...config.center)
+
  const pos=center.applyMatrix4(root.matrixWorld)
  if(isTurtle){
    const pivot=head.bone.getWorldPosition(new T.Vector3())
@@ -159,7 +295,9 @@ function draw(index,p,r,angry,t,matrix){
    pos.sub(rest).multiplyScalar(head.bone.scale.x).add(pivot)
  }
  pos.project(camera)
- return {x:300+300*pos.x,y:200-200*pos.y,rx:config.radius[0],ry:config.radius[1]}
+ const target={impact,x:300+300*pos.x,y:200-200*pos.y,rx:config.radius[0],ry:config.radius[1]}
+ if(index===8)current.headTarget=target
+ return target
 }
 function hit(x,y){
  ray.setFromCamera({x:x/300-1,y:1-y/200},camera)
@@ -171,10 +309,15 @@ function hit(x,y){
  const {index}=current.config
  if(index===5)sign=/Head|Ear/.test(part)?1:/Foot|Tail/.test(part)?-1:0
  else if(index===6)sign=/Head|Ear|Body/.test(part)?1:/Tail|Foreleg|Haunch/.test(part)?-1:0
- else if(index===7)sign=/Body|Arm/.test(part)?1:/Head|Ear|Hand/.test(part)?-1:0
- else if(index===8)sign=/Body|Head|Ear/.test(part)?1:/leg|Tail/.test(part)?-1:0
+ else if(index===7)sign=/Body|Arm/.test(part)?1:/Head|Horn|Ear|Hand/.test(part)?-1:0
+ else if(index===8){
+   const base=(part==='Body'||part==='Tail')&&Math.hypot(local.x-2.07,local.y-1.31)<.39
+   const hint=current.headTarget
+   const inHead=((x-hint.x)/hint.rx)**2+((y-hint.y)/hint.ry)**2<=1
+   sign=part==='Head'||part.startsWith('Ear.')||inHead||base?1:-1
+ }
  else if(index===9)sign=part==='Body'&&local.y<2.85||part.startsWith('Hand')?1:/Eye|Head|Foot|Leg/.test(part)||local.y>3?-1:0
- else if(index===0){
+ else if(index===1){
    if(/Head|Ear|Tail/.test(part))sign=1
    else if(part==='Body')sign=local.z<0||Math.abs(local.x)>.38?1:-1
    else if(local.y<.27)sign=-1

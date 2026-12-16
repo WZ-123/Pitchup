@@ -2,7 +2,7 @@ const fs=require('fs')
 const js=fs.readFileSync('game.js','utf8')
 new Function(js)
 require('esbuild').buildSync({
- entryPoints:['models.js'],bundle:true,minify:true,loader:{'.glb':'binary'},
+ entryPoints:['models.js'],bundle:true,minify:true,loader:{'.glb':'binary','.wav':'binary'},
  outfile:'models.bundle.js',banner:{js:'/*! '+fs.readFileSync('node_modules/three/LICENSE','utf8')+' */'}
 })
 fs.mkdirSync('dist',{recursive:true})

@@ -3,31 +3,59 @@ const {chromium}=require('playwright')
 const b=await chromium.launch({headless:true,args:['--mute-audio','--enable-unsafe-swiftshader']})
 try{
 for(const mobile of [false,true]){
+if(process.env.QA_DEVICE&&process.env.QA_DEVICE!==(mobile?'touch':'mouse'))continue
 const page=await b.newPage({viewport:mobile?{width:390,height:844}:{width:1100,height:700},hasTouch:mobile})
 const errors=[];page.on('pageerror',e=>errors.push(e))
 await page.goto(process.env.QA_URL||'http://127.0.0.1:5173/dist/')
-await page.waitForSelector("#model:visible")
+await page.waitForFunction(()=>animals.length===10)
+const onlyWu=process.env.QA_ONLY==='nooooo'
 let c=await page.context().newCDPSession(page)
 let shot=name=>page.screenshot({path:'qa-screenshots/'+name+'.png'})
-await shot(mobile?'phone':'desktop')
+if(!onlyWu)await shot(mobile?'phone':'desktop')
 for(let i=0;i<10;i++){
+if(onlyWu&&i!==8)continue
+if(process.env.QA_FROM&&i<Number(process.env.QA_FROM))continue
 await page.click('#roster')
-if(i===0)await shot(mobile?'gallery-phone':'gallery')
+if(i===0||onlyWu)await shot(mobile?'gallery-phone':'gallery')
+ // Sample the real audio graph before it reaches the muted browser output.
+ if(i===8)await page.evaluate(()=>{
+   window.samples=[]
+   const connect=AudioNode.prototype.connect
+   AudioNode.prototype.connect=function(destination,...rest){
+     if(this instanceof AudioBufferSourceNode&&destination instanceof GainNode){
+       const analyser=this.context.createAnalyser()
+       connect.call(destination,analyser)
+       const record={phase:wu.phase,clip:wu.intro,duration:this.buffer.duration,peak:0}
+       window.samples.push(record)
+       const data=new Float32Array(analyser.fftSize)
+       const start=performance.now()
+       function sample(){
+         analyser.getFloatTimeDomainData(data)
+         for(const v of data)record.peak=Math.max(record.peak,Math.abs(v))
+         if(record.peak>.001&&!record.onset)record.onset=Math.round(performance.now()-start)
+         if(performance.now()-start<4600&&record.phase===wu.phase&&record.clip===wu.intro)requestAnimationFrame(sample)
+       }
+       sample()
+     }
+     return connect.call(this,destination,...rest)
+   }
+ })
 await page.locator('nav button').nth(i).click()
 let value=()=>page.locator('#progress').getAttribute('aria-valuenow')
 let rage=()=>page.locator('#anger').getAttribute('aria-valuenow')
-async function drag(x,y,x2,shotName){
+async function drag(x,y,x2,shotName,stepMs=0){
 let [a,h,z]=await page.evaluate(([x,y,x2])=>{let m=document.querySelector('#pet').getScreenCTM();return [x*m.a+m.e,y*m.d+m.f,x2*m.a+m.e]},[x,y,x2])
 if(mobile){
 // Queue a short touch stroke without waiting a full browser frame per point.
 const moves=[]
 for(let j=0;j<=9;j++){moves.push(c.send('Input.dispatchTouchEvent',{type:j===0?'touchStart':j===9?'touchEnd':'touchMove',touchPoints:j===9?[]:[{x:a+(z-a)*j/8,y:h}]}))
 if(i!==4)await moves[j]
+if(stepMs&&j<8)await wait(stepMs)
 if(j===7&&shotName){await Promise.all(moves);await shot(shotName)}
 }
 await Promise.all(moves)
 if(await page.locator('#hand').isVisible())throw Error('touch hand stuck')
-}else{await page.mouse.move(a,h);await page.mouse.down();await page.mouse.move(z,h,{steps:8});if(shotName)await shot(shotName);await page.mouse.up()}
+}else{await page.mouse.move(a,h);await page.mouse.down();for(let j=1;j<=8;j++){if(stepMs)await wait(stepMs);await page.mouse.move(a+(z-a)*j/8,h)};if(shotName)await shot(shotName);await page.mouse.up()}
 }
 const assert=(ok,why)=>{if(!ok)throw Error(i+' '+why)}
 const wait=ms=>page.waitForTimeout(ms)
@@ -40,41 +68,42 @@ const reset=async()=>{
 }
 async function good(){
  let [x,y]=await page.evaluate(()=>{let {x,y}=target(performance.now()/1000);return [x,y]})
- await drag(x-30,y,x+30)
+ await drag(x-18,y,x+18,null,75)
 }
-if(i===2&&!mobile)await shot('turtle')
+if(i===3&&!mobile)await shot('turtle')
+if(i===8){
+ assert(await page.locator('h1').innerText()==='老吴'&&await page.locator('#latin').innerText()==='Nooooo','name')
+ assert(await rage()==='99'&&await page.locator('#score').innerText()==='99','starting anger')
+ await shot(mobile?'nooooo-phone':'nooooo')
+}
 await drag(40,300,90)
-assert(!(await visible())&&await rage()=='0'&&await value()=='0','initial state')
-if(i===0||i===2){
+assert(await visible()===(i===8)&&await rage()===(i===8?'99':'0')&&await value()==='0','initial state')
+if(i===1||i===3){
  const bad=async()=>{
-   if(i===0)return drag(240,327,302)
+   if(i===1)return drag(240,327,302)
    const fold=await page.evaluate(()=>withdrawal)
    return drag(260+fold*38,285+fold*6,328)
  }
- if(i===0){
-   await drag(409,198,451)
+ if(i===1){
+   await drag(409,198,451,null,35)
    assert(+await value()>0,'tail')
    await reset()
-   await drag(180,155,286,mobile?'touch':'drag')
+   await drag(180,155,286,mobile?'touch':'drag',70)
    assert(+await value()>0,'head')
  }else{
    await drag(285,185,381)
    assert(await value()=='0'&&!(await visible()),'shell neutral')
-   await drag(150,229,220)
+   await drag(150,229,220,null,60)
    assert(+await value()>0,'neck')
    await good()
    await wait(400)
    if(!mobile)await shot('turtle-neck')
  }
+ for(let j=0;j<5&&+await value()<27;j++)await good()
  let before=+await value()
  await bad()
  assert(+await value()<before&&+await value()>0&&!(await visible()),'heart first')
- if(i===0){
-   for(let j=0;j<3;j++)await drag(230,253,253)
- }else{
-   await bad()
-   await bad()
- }
+ for(let j=0;j<8&&await rage()==='0';j++)await bad()
  assert(+await rage()>0&&await value()=='0'&&await visible(),'cross zero')
  let sour=+await rage()
  await good()
@@ -82,12 +111,12 @@ if(i===0||i===2){
  await reset()
  for(let j=0;j<24&&await rage()!='100';j++){
    await bad()
-   if(i===2)await wait(220)
-   if(i===2&&!mobile&&j===2)await shot('turtle-tuck')
+   if(i===3)await wait(220)
+   if(i===3&&!mobile&&j===2)await shot('turtle-tuck')
  }
  await page.locator('#retry').waitFor({state:'visible',timeout:1500})
  await wait(1200)
- if(i===2){await shot(mobile?'phone-shell':'shell')}
+ if(i===3){await shot(mobile?'phone-shell':'shell')}
  else{
    await shot(mobile?'phone-loss':'loss')
    if(mobile){
@@ -102,8 +131,90 @@ if(i===0||i===2){
  await page.locator('#retry').click()
  assert(!(await visible())&&await rage()=='0','reset')
 }
-if(i>=5){
- const bad=[[325,310,375],[195,305,341],[246,125,355],[450,240,512],[255,120,331]][i-5]
+if(i===8){
+ const press=async(x,y)=>{
+   const pt=await page.evaluate(([x,y])=>{const m=pet.getScreenCTM();return {x:m.e+m.a*x,y:m.f+m.d*y}},[x,y])
+   if(mobile)await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt]})
+   else {await page.mouse.move(pt.x,pt.y);await page.mouse.down()}
+ }
+ const up=()=>mobile?c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):page.mouse.up()
+ const phase=name=>page.waitForFunction(n=>wu.phase===n,name,{timeout:3500})
+ const marks=()=>page.locator('#wounds').getAttribute('data-marks')
+ assert(await page.evaluate(()=>wu.phase==='intro'),'intro on selection')
+ await press(104,146);await up()
+ assert(await value()==='0'&&await marks()==='0','intro lock')
+ const freshChew=()=>page.waitForFunction(()=>wu.phase==='chew'&&performance.now()-wu.since<1450,null,{timeout:13000})
+ await freshChew()
+ await page.click('#hint')
+ if(!mobile)await shot('hint8')
+ if(mobile)await shot('wu-chew')
+ await press(104,146);await wait(150)
+ assert(await page.evaluate(()=>wu.petting&&!angry),'head feedback while touching')
+ await up()
+ const head=+await value()
+ assert(head>0&&head<8,'quick head tap')
+ await page.waitForFunction(()=>!angry&&anger[8]===0&&scores[8]>0,null,{timeout:900})
+ if(mobile)await shot('wu-calm')
+ assert(await page.evaluate(()=>{
+   const h=target(0)
+   for(let dx=-h.rx;dx<=h.rx;dx+=4)for(let dy=-h.ry;dy<=h.ry;dy+=4){
+     if((dx/h.rx)**2+(dy/h.ry)**2<=1&&pet3D.hit(h.x+dx,h.y+dy)?.sign!==1)return false
+   }
+   return pet3D.hit(300,160)?.sign===-1
+ }),'head hint and body')
+ for(const [x,y] of [[48,110],[140,81]]){
+   await freshChew()
+   const before=+await value()
+   await press(x,y);await wait(150);await up()
+   assert(+await value()>before,'ear '+x)
+ }
+ await freshChew()
+ const ears=+await value()
+ await press(490,200);await wait(150);await up()
+ const both=await value()
+ assert(+both>ears&&+both-ears<8,'tail root')
+ // The idle warning must start with no contact at all.
+ await phase('growl')
+ if(mobile)await shot('wu-warning')
+ await press(104,146);await wait(800)
+ assert(await page.evaluate(()=>wu.phase==='growl')&&await marks()==='0','new contact has release time')
+ await up();await phase('chew')
+ assert(await value()===both,'warning touch cannot earn points')
+ await freshChew()
+ await press(104,146);await phase('growl')
+ await wait(800);await up();await phase('chew')
+ assert(await value()===both&&await marks()==='0','safe release')
+ for(let n=1;n<=3;n++){
+   await phase('growl')
+   await press(104,146)
+   await phase('hiss')
+   if(mobile&&n===1){await wait(85);await shot('wu-paw')}
+   await page.waitForFunction(n=>wu.marks===n,n,{timeout:1600})
+   if(mobile&&n===2)await shot('wu-impact')
+   await phase(n===3?'quiet':'chew')
+   assert(+await marks()===n&&await value()===both,'warning lock and one mark per press')
+   assert(await page.locator('#retry').isVisible()===(n===3),'third strike')
+   if(mobile&&n===3)await shot('wu-loss')
+   await up()
+ }
+ const samples=await page.evaluate(()=>window.samples)
+ console.log(samples)
+ const intro=samples.filter(r=>r.phase==='intro'&&r.peak>.001).map(r=>r.duration.toFixed(2))
+ assert(intro.join(',')==='4.41,2.08,1.71','audible intro sequence')
+ for(const name of ['growl','chew','hiss'])assert(samples.some(r=>r.phase===name&&r.peak>.001),name+' silent')
+ await page.click('#retry')
+ assert(await marks()==='0'&&await rage()==='99'&&await value()==='0','retry')
+ await freshChew()
+ for(let n=0;n<30&&await value()!=='100';n++){
+   await freshChew()
+   const prev=+await value()
+   await press(104,146);await wait(470);await up()
+   const gain=+await value()-prev
+   assert(gain>0&&gain<=14,'chew score')
+ }
+}
+if(i>=5&&i!==8){
+ const bad=[[325,310,375],[195,305,341],[246,125,355],null,[255,120,331]][i-5]
  await page.locator('#hint').click()
  await page.waitForSelector('.effect ellipse')
  if(!mobile)await shot('hint'+i)
@@ -112,26 +223,26 @@ if(i>=5){
  const before=+await rage()
  await good()
  assert(+await rage()<before,'soothe new pet')
- for(let k=0;k<12&&await rage()!=='100';k++)await drag(...bad)
+ for(let k=0;k<30&&!await page.locator('#retry').isVisible();k++)await drag(...bad)
  assert(await page.locator('#retry').isVisible(),'retry new pet')
  await page.locator('#retry').click()
  assert(await rage()==='0'&&await value()==='0','reset new pet')
 }
-if(i===1){
+if(i===0){
  for(const path of [[189,330,248],[265,265,340],[105,149,175]]){
    const before=+await value()
-   await drag(...path)
+   await drag(...path,null,40)
    assert(+await value()>before&&!(await visible()),'dog')
  }
 }
-if(i===3){
+if(i===2){
  await drag(140,135,228)
  assert(await rage()=='0'&&await value()=='0'&&!(await visible()),'raven')
 }
 if(i===4){
  await good()
  const first=await value()
- assert(+first>0&&+first<40,'first pet')
+ assert(+first>0&&+first<=20,'first pet')
  await good()
  assert(await value()===first,'rest lock')
  if(!mobile)await shot('eel-rest')
@@ -148,7 +259,7 @@ if(i===4){
  else await page.mouse.up()
  await reset()
 }
-for(let j=0;j<12&&await value()!='100';j++){
+for(let j=0;j<20&&await value()!='100';j++){
  if(i===4&&j)await wait(1670)
  await good()
 }
@@ -161,6 +272,19 @@ const freeze=await rage()
 await drag(189,331,247)
 if(!await page.locator('#back').isVisible()||await rage()!=freeze)throw Error('win lock')
 await page.click('#back')
+}
+if(process.env.QA_FROM){
+ if(errors.length)throw errors[0]
+ await page.close()
+ continue
+}
+if(onlyWu){
+ await page.click('#hint')
+ await page.click('#reset')
+ if(await page.locator('#score').innerText()!=='99')throw Error('replay anger')
+ if(errors.length)throw errors[0]
+ await page.close()
+ continue
 }
 await page.click('#action')
 if(!/挑战成绩.*10\/10/.test(await page.locator('h2').innerText()))throw Error('summary')
