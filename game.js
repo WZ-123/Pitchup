@@ -46,7 +46,9 @@ function landscape(sea){
  }
  world.innerHTML=b
 }
-const eye=(x,y,p)=>p>.8?line(`M${x-8} ${y}q8 -9 16 0`,'362837',4):dot(x,y,9,'322735',11)+dot(x-3,y-4,3.3,'ffffff')
+const eye=(x,y,p,far=false)=>angry
+ ? dot(x,y,8,'362837',7)+line(far?`M${x-10} ${y-11}l19 8`:`M${x-10} ${y-3}l19 -8`,'602d29',4)
+ :p>.8?line(`M${x-8} ${y}q8 -9 16 0`,'362837',4):dot(x,y,9,'322735',11)+dot(x-3,y-4,3.3,'ffffff')
 function tail(p,t,dog){
  let a=(dog?-63:-84)*p+Math.sin(t*(p?7:2))*(3+p*6)
  return rotate(a,413,240,faces('ce602e 398,224 456,235 510,258 550,247 569,254 560,282 510,295 452,279 405,260|f68b39 410,224 466,234 517,259 548,245 558,276 510,285 453,266|ffb04c 410,224 466,234 517,259 469,254|be5328 471,237 485,244 475,276|c4582b 493,248 504,253 498,282|fff3d5 518,258 548,245 565,245 574,258 560,282 529,290|e8cfad 518,258 560,282 529,290'))
@@ -57,7 +59,7 @@ function mammal(p,t,dog){
  let head=dog?poly('833e28','86,146 73,83 108,70 146,118'):faces('e97632 80,143 84,55 149,98|ffac49 84,55 149,98 112,111|fa9074 92,75 129,104 93,131')
  head+=faces('f89b3a 78,126 111,90 180,78 230,118 241,182 205,222 136,236 87,209 61,174|ffbd57 78,126 111,90 180,78 158,127|ffaa42 158,127 180,78 230,118 241,182|e6762e 158,127 241,182 205,222|ffc65b 78,126 158,127 112,173|fff8e2 61,174 112,160 144,180 201,180 205,222 136,236 87,209|f4d9b6 87,209 139,212 205,222 136,236|fff3db 144,180 210,164 205,222')
  head+=dog?faces('89442e 168,99 218,84 257,114 253,176 232,211 199,199 185,147|b65b2f 168,99 218,84 257,114 209,132|67352a 209,132 257,114 253,176 232,211|fff1d6 43,167 114,158 139,192 105,215 58,205|eac6a4 58,205 139,192 105,215|352837 40,166 54,159 76,165 69,182 51,186'):faces('ffae47 150,119 218,49 224,145|d86631 218,49 224,145 205,132|f58870 171,117 209,70 205,132|ce6028 113,90 128,87 124,115|ce6028 138,85 152,82 139,111|ce6028 198,150 235,141 237,155|ce6028 206,166 239,162 240,176|ae5545 78,173 99,173 87,184')
- head+=eye(139,151,p)+eye(79,147,p)
+ head+=eye(139,151,p)+eye(79,147,p,true)
  if(!dog)head+=line('M87 183q5 12 17 4M87 183q-3 9 -10 5','673a32',2.6)+line('M138 184l49 -6M138 192l47 8M66 183l-31 -6M66 191l-31 7','946040',1.7)
  else head+=line('M70 194q20 12 40 -3','603427',3)
  if(dog)b=b.replaceAll('f38a37','c07640').replaceAll('ffb24b','e99950').replaceAll('ff9e36','d98a49').replaceAll('e67730','bd673a').replaceAll('ffab45','e39452').replaceAll('f68b39','ba6035')
@@ -87,7 +89,7 @@ function eel(p,t){
  if(i%3===0)spots+=dot(a-9,v,6,'593e39')+dot(a+18,v,4,'593e39')
  x=a;y=v
  }
- return b+spots+move(x,y,faces('ffedc6 -32,7 -72,-6 -77,-38 -38,-58 4,-51 32,-25 32,7|fff9df -77,-38 -38,-58 4,-51 -24,-31|e1b787 4,-51 32,-25 32,7 9,8|efaa3d -32,5 -10,-13 9,8 8,22 -32,17')+dot(-33,-30,15,'ffbd34')+eye(-33,-30,p)+line('M-73 -16q14 5 20 -3','593e39',3)+dot(5,-26,5,'533936'))+faces('e7b574 217,351 268,326 322,340 361,324 416,351|ffdf99 217,351 268,326 310,351|ffefc2 310,351 361,324 416,351')
+ return b+spots+move(x,y,faces('ffedc6 -32,7 -72,-6 -77,-38 -38,-58 4,-51 32,-25 32,7|fff9df -77,-38 -38,-58 4,-51 -24,-31|e1b787 4,-51 32,-25 32,7 9,8|efaa3d -32,5 -10,-13 9,8 8,22 -32,17')+dot(-33,-30,15,'ffbd34')+eye(-33,-30,p)+line('M-73 -16q14 5 20 -3','593e39',3)+dot(5,-26,5,'533936'))+'<g class="effect">'+faces('e7b574 217,351 268,326 322,340 361,324 416,351|ffdf99 217,351 268,326 310,351|ffefc2 310,351 361,324 416,351')+'</g>'
 }
 const animals=[
  ['小猫',mammal,'30 28 235 235',357,185,86,43],
@@ -96,16 +98,37 @@ const animals=[
  ['渡鸦',raven,'23 26 257 257',326,210,74,43],
  ['花园鳗',eel,'136 99 140 140',202,147,45,29]
 ]
-const nav=$('nav'), scores=animals.map(()=>0)
+const nav=$('nav'), hand=$('#hand'), retry=$('#retry')
+const scores=animals.map(()=>0), anger=animals.map(()=>0)
+const finished=()=>scores[index]===1 || anger[index]===1
+let angry=false, irritatedUntil=0
+function hideHand(){
+ hand.hidden=true
+ hand.classList.remove('pressing')
+}
+function moveHand(e){
+ // Keep the index fingertip at the pointer. Touch shows the palm above the finger.
+ const sx=e.clientX>innerWidth-50?-1:1
+ const sy=e.pointerType==='touch' ? (e.clientY<60?1:-1) : (e.clientY>innerHeight-65?-1:1)
+ hand.style.transformOrigin='10px 6px'
+ hand.style.transform=`translate(${e.clientX-10}px,${e.clientY-6}px) scale(${sx},${sy})`
+ hand.hidden=false
+}
 let index=0, progress=0, showUntil=0, pointer=null, last, finish=0
 function select(i){
+ hideHand()
+ irritatedUntil=0
  pointer=null;index=i;progress=scores[i];showUntil=finish=0
  Array.from(nav.children).forEach((btn,j)=>btn.setAttribute('aria-pressed',j===i))
- update();resize()
+ update();resize();render(performance.now())
 }
 function update(){
  let p=scores[index]
  $('#fill').style.width=p*100+'%'
+ $('#rage').style.width=anger[index]*100+'%'
+ $('#anger').setAttribute('aria-valuenow',Math.round(anger[index]*100))
+ retry.hidden=anger[index]!==1
+ $('main').classList.toggle('failed',!retry.hidden)
  $('#meter').setAttribute('aria-valuenow',Math.round(p*100))
  nav.children[index].classList.toggle('done',p===1)
 }
@@ -116,11 +139,11 @@ animals.forEach(([name,draw,box],i)=>{
  btn.onclick=()=>select(i)
  nav.append(btn)
 })
-$('#reset').onclick=()=>{scores[index]=0;select(index)}
-$('#hint').onclick=()=>showUntil=performance.now()+3500
+$('#reset').onclick=retry.onclick=()=>{scores[index]=anger[index]=0;select(index)}
+$('#hint').onclick=()=>{if(!finished())showUntil=performance.now()+3500}
 function resize(){
  landscape(index===4)
- let scale=Math.min(innerWidth/620,innerHeight/(innerWidth<=innerHeight?640:545))
+ let scale=Math.min(innerWidth/620,innerHeight/(innerWidth<=560&&innerHeight>500?760:innerWidth<=innerHeight?675:innerHeight<540?610:565))
  pet.setAttribute('viewBox',`${300-innerWidth/scale/2} ${345-innerHeight*.715/scale} ${innerWidth/scale} ${innerHeight/scale}`)
 }
 window.onresize=resize
@@ -133,38 +156,67 @@ function target(t){
 function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(pet.getScreenCTM().inverse())}
 pet.onpointerdown=e=>{
  if(e.button!==0||pointer!==null)return
- pointer=e.pointerId;last=point(e);pet.setPointerCapture(pointer)
+ pointer=e.pointerId
+ last=point(e)
+ pet.setPointerCapture(pointer)
+ moveHand(e)
+ hand.classList.add('pressing')
 }
-pet.onlostpointercapture=e=>{if(pointer===e.pointerId)pointer=null}
+pet.onpointerleave=()=>{if(pointer===null)hideHand()}
+pet.onpointerup=pet.onpointercancel=pet.onlostpointercapture=e=>{
+ if(pointer!==e.pointerId)return
+ pointer=null
+ hand.classList.remove('pressing')
+ if(e.pointerType!=='mouse'||e.type==='pointercancel')hideHand()
+}
+window.addEventListener('blur',()=>{pointer=null;hideHand()})
 pet.onpointermove=e=>{
- if(e.pointerId!==pointer||scores[index]===1)return
- let q=point(e),dx=q.x-last.x,dy=q.y-last.y,d=Math.hypot(dx,dy)
- let {x,y,rx,ry}=target(performance.now()/1000),gain=0
- let n=Math.ceil(d/4)
- for(let i=0;i<n;i++){
- let u=(i+.5)/n
- if(((last.x+dx*u-x)/rx)**2+((last.y+dy*u-y)/ry)**2<=1)gain+=d/n
+ if(pointer!==null&&e.pointerId!==pointer)return
+ if(e.pointerType==='mouse'||e.pointerId===pointer)moveHand(e)
+ if(e.pointerId!==pointer||finished())return
+ const q=point(e),dx=q.x-last.x,dy=q.y-last.y,d=Math.hypot(dx,dy)
+ const now=performance.now(),{x,y,rx,ry}=target(now/1000)
+ const n=Math.ceil(d/4), matrix=pet.getScreenCTM()
+ // Sample in stroke order so the first full meter always wins.
+ for(let i=0;i<n&&!finished();i++){
+   const u=(i+.5)/n, px=last.x+dx*u, py=last.y+dy*u
+   const hit=document.elementFromPoint(matrix.a*px+matrix.e,matrix.d*py+matrix.f)
+   if(!hit?.closest('#animal'))continue
+   if(((px-x)/rx)**2+((py-y)/ry)**2<=1){
+     scores[index]=Math.min(1,scores[index]+d/n/275)
+     irritatedUntil=0
+   }else{
+     anger[index]=Math.min(1,anger[index]+d/n/360)
+     irritatedUntil=now+380
+   }
  }
  last=q
- if(gain>0){
- scores[index]=Math.min(1,scores[index]+gain/275)
- if(scores[index]===1){finish=performance.now();showUntil=0}
+ if(finished()){finish=now;showUntil=0}
  update()
- }
 }
-function frame(ms){
+function render(ms){
  let t=ms/1000,p=scores[index]
  progress+=(p-progress)*.18
  let {x,y,rx,ry}=target(t)
- let b=dot(308,341,index===4?121:206,'54723638',19)+animals[index][1](progress,t)
+ angry=anger[index]===1||ms<irritatedUntil
+ let b=dot(308,341,index===4?121:206,'54723638',19)
+ b+='<g id="animal">'+animals[index][1](progress,t)+'</g><g class="effect">'
+ if(angry){
+   const [ax,ay]=[[247,93],[250,90],[167-47*progress,140-109*progress],[264,86],[263,116-103*progress]][index]
+   const mark='M-14 -5Q-5 -5 -5 -14M5 -14Q5 -5 14 -5M14 5Q5 5 5 14M-5 14Q-5 5 -14 5'
+   b+=move(ax,ay+3*Math.sin(t*8),line(mark,'fff8e4',10)+line(mark,'ec4a28',6))
+ }
  if(ms<showUntil)b+=`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" stroke="white" stroke-width="4" stroke-dasharray="8 6" fill="#ffffff40"/>`
- if(p>0){
+ if(p>0&&!angry){
  let age=(ms-finish)/1000
  if(p===1||p-progress>.001)for(let i=0;i<(p===1?5:1);i++){
  let u=p===1?(age*.6+i*.2)%1:.35
  b+=group(`translate(${x+Math.sin(i*4+t)*44} ${Math.max(10,y-ry-85*u)}) scale(${Math.sin(u*Math.PI)*.82})`,poly('ff6266','0,11 -14,-3 -14,-10 -7,-15 0,-10 7,-15 14,-10 14,-3'))
  }}
- pet.innerHTML=b
+ pet.innerHTML=b+'</g>'
+}
+function frame(ms){
+ render(ms)
  requestAnimationFrame(frame)
 }
 select(0);requestAnimationFrame(frame)

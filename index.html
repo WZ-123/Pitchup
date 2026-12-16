@@ -5,29 +5,60 @@ body{margin:0;overflow:hidden;background:#99dfe1;color:#244f51;font-family:syste
 main{position:relative;height:100dvh;overflow:hidden;touch-action:none}
 svg{display:block;width:100%;height:100%;overflow:visible}
 #world,#pet{position:absolute;inset:0;width:100%;height:100%}
-#pet{cursor:grab}#pet:active{cursor:grabbing}
-header,nav,#meter,.logo{display:flex;align-items:center;justify-content:center}
+#pet{cursor:none}
+header,.meters,#pet .effect{pointer-events:none}
+header button{pointer-events:auto}
+#hand{position:fixed;left:0;top:0;width:57px;height:67px;pointer-events:none;filter:drop-shadow(1px 3px 2px #38240e44);z-index:3}
+#hand svg{transform-origin:10px 6px;transition:transform .09s}
+#hand.pressing svg{transform:scale(.88) rotate(-9deg)}
+[hidden]{display:none!important}
+#retry{position:absolute;left:50%;top:77%;transform:translate(-50%,-50%);width:auto;aspect-ratio:auto;color:white;background:#cd482c;border:3px solid #fff6df;border-radius:32px;padding:8px 24px;font:bold 17px system-ui;white-space:nowrap}
+#retry:hover{background:#ad3924}
+#retry:active{transform:translate(-50%,-50%) scale(.96)}
+.failed #pet{animation:shake .38s}
+@keyframes shake{25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+header,nav,.gauge,.logo{display:flex;align-items:center;justify-content:center}
 header{position:absolute;top:max(4vh,env(safe-area-inset-top));left:4%;right:4%;gap:12px}
 .logo{margin-right:auto;font:1000 clamp(24px,3vw,44px) 'Trebuchet MS',system-ui;letter-spacing:-.065em;transform:rotate(-4deg);color:#205456;text-shadow:0 3px #ffffff90}
 .logo svg{width:1.12em;height:1.12em;margin-right:.17em;transform:rotate(-13deg)}
 button{border:0;cursor:pointer;background:#fffdf0;color:inherit;border-radius:50%;width:clamp(40px,5vw,54px);aspect-ratio:1;padding:11px;box-shadow:0 4px #245b612c,0 6px 14px #21555918;transition:transform .2s}
 button:hover{transform:translateY(-3px)}button:active{transform:scale(.94)}
-#meter{position:absolute;left:50%;top:7.5%;transform:translate(-50%,-50%);width:clamp(190px,21vw,300px);background:#fffdf2;border:5px solid #fffdf2;height:24px;border-radius:40px;box-shadow:0 4px #295d6420}
-#meter svg{position:absolute;width:52px;height:52px;left:-20px;z-index:1;filter:drop-shadow(0 3px #97453733)}
-.track{width:100%;background:#d6e8df;border-radius:20px;overflow:hidden;box-shadow:inset 0 2px #22574412}
-#fill{height:14px;background:#ff7169;width:0;transition:width .12s}
+.meters{position:absolute;top:max(3.6%,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:clamp(190px,21vw,300px);display:grid;gap:18px}
+.gauge{position:relative;background:#fffdf2;border:4px solid #fffdf2;height:21px;border-radius:40px;box-shadow:0 3px #295d6420}
+.gauge svg{position:absolute;width:42px;height:42px;left:-19px;filter:drop-shadow(0 2px #97453733)}
+.track{flex:1;margin-left:18px;background:#d6e8df;border-radius:20px;overflow:hidden;box-shadow:inset 0 2px #22574412}
+.track div{height:13px;background:#ff7169;width:0}
+#rage{background:linear-gradient(90deg,#ffae2c,#f15e22)}
+.failed #anger{box-shadow:0 0 0 3px #dd4b27}
+.failed #anger svg{transform:scale(1.14)}
 nav{position:absolute;bottom:max(5%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:clamp(9px,1.7vw,25px)}
 nav button{position:relative;width:min(15vw,10vh,86px);padding:0;border:4px solid #fffdf1;background:#fff8df;box-shadow:0 5px #193d4033,0 8px 18px #20453429}
 nav svg{overflow:hidden;border-radius:50%}
 nav [aria-pressed=true]{transform:translateY(-9%);background:#ffde81;outline:4px solid #ffae39}
 .done:after{content:'✓';position:absolute;bottom:-5px;right:-6px;background:#218e75;color:white;border:2px solid white;border-radius:50%;width:1.5em;line-height:1.5;font-weight:bold}
-@media(max-aspect-ratio:1/1){#meter{top:18%}nav{bottom:8%}}
-@media(max-height:500px){nav button{width:13vh}header{top:3%}#meter{top:10%}}
+@media(max-aspect-ratio:1/1){.meters{top:max(82px,12%)}nav{bottom:8%}}
+@media(max-height:500px){nav button{width:13vh}header{top:3%}.meters{top:4%;gap:12px;width:155px}.gauge{height:16px;border-width:3px}.gauge svg{width:32px;height:32px;left:-14px}.track{margin-left:13px}.track div{height:10px}#retry{top:76%;font-size:14px;padding:4px 16px}}
+@media(max-width:560px) and (min-height:501px){.meters{top:max(84px,12%)}}
+@media(max-width:560px) and (max-height:500px){.meters{top:4%;width:30%}.logo{font-size:17px}header{gap:5px}header button{width:30px;padding:6px}}
 </style>
 <main>
 <svg id="world"></svg><svg id="pet" viewBox="0 0 600 400"></svg>
 <header><div class="logo"><svg viewBox="0 0 50 50" fill="currentColor"><ellipse cx="8" cy="21" rx="5.5" ry="8" transform="rotate(-25 8 21)"/><ellipse cx="19" cy="12" rx="5.5" ry="8"/><ellipse cx="33" cy="12" rx="5.5" ry="8"/><ellipse cx="43" cy="22" rx="5" ry="8" transform="rotate(25 43 22)"/><path d="M10 34Q25 10 40 34Q49 49 30 45Q25 43 19 45Q1 48 10 34"/></svg>PitchUp</div>
 <button id="reset" aria-label="重新开始当前动物"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8.3 8.3 0 1 1 2 8M4 4v6h6"/></svg></button>
 <button id="hint" aria-label="显示喜欢被摸的位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8.8 9a3.3 3.3 0 1 1 5 2.8Q12 13 12 14M12 17.5v.1"/></svg></button></header>
-<div id="meter" role="progressbar" aria-label="抚摸进度"><svg viewBox="0 0 50 50"><path fill="#ff6664" stroke="#fffdf2" stroke-width="4" stroke-linejoin="round" d="M25 45L6 26C-6 9 14 -2 25 11C36 -2 56 9 44 26Z"/><path stroke="white" stroke-linecap="round" stroke-width="4" d="M11 18Q11 14 15 13"/></svg><div class="track"><div id="fill"></div></div></div>
-<nav></nav></main><script src="game.js"></script></html>
+<div class="meters"><div class="gauge" id="meter" role="progressbar" aria-label="抚摸进度"><svg viewBox="0 0 50 50"><path fill="#ff6664" stroke="#fffdf2" stroke-width="4" stroke-linejoin="round" d="M25 45L6 26C-6 9 14 -2 25 11C36 -2 56 9 44 26Z"/><path stroke="white" stroke-linecap="round" stroke-width="4" d="M11 18Q11 14 15 13"/></svg><div class="track"><div id="fill"></div></div></div>
+<div class="gauge" id="anger" role="progressbar" aria-label="愤怒值">
+<svg viewBox="0 0 50 50"><path d="M13 5H37L47 17V33L35 46H15L3 33V17Z" fill="#ff9a36" stroke="#fffdf2" stroke-width="4" stroke-linejoin="round"/>
+<path fill="#f36a29" d="M5 24L25 30 45 24V32L34 44H16L5 32Z"/>
+<path d="M12 17L21 22M38 17L29 22M19 34Q25 27 31 34" fill="none" stroke="#6c2a27" stroke-width="3.7" stroke-linecap="round"/>
+<g fill="#6c2a27"><circle cx="18" cy="24" r="2.6"/><circle cx="32" cy="24" r="2.6"/></g></svg>
+<div class="track"><div id="rage"></div></div></div></div>
+<button hidden id="retry">再试一次</button>
+<nav></nav>
+<div hidden id="hand" aria-hidden="true"><svg viewBox="0 0 57 67">
+<path d="M19 33L5 10 6 5 11 3 16 6 25 19 28 14 34 14 38 18 44 18 48 23 52 25 55 39 51 49 54 55 31 65 27 58 14 53 2 38 3 33 8 31 19 39Z" fill="#fff6da" stroke="#673e33" stroke-width="2.4" stroke-linejoin="round"/>
+<path fill="#ffdaaa" d="M6 9L14 8 26 24 20 33ZM4 37L20 45 33 57 15 52ZM20 34L37 25 50 41 32 55Z"/>
+<path fill="#f4ba89" d="M37 25L51 28 54 39 49 48 32 55 50 41Z"/>
+<path d="M25 19L30 27M38 18L41 24M47 23L49 27" stroke="#92573f" stroke-width="2.3" stroke-linecap="round"/>
+<path d="M26 56L51 45 55 56 31 66Z" fill="#4db7af" stroke="#34595a" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M30 57L45 50 34 62Z" fill="#95e3cd"/></svg></div></main><script src="game.js"></script></html>
