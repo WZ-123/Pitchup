@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 const files=__GLBS__,sprites=__SPRITES__
+const tambourTracks=__TAMBOUR__
 const $=q=>document.querySelector(q),svg=(id)=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
 const actor=$('#actor'),stage=$('#stage'),panel=$('#panel'),hint=$('#hint span'),action=$('#action')
 const low=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -151,6 +152,12 @@ function tone(freq,length=.18,delay=0){
  gain.gain.exponentialRampToValueAtTime(.135,t+.009);gain.gain.exponentialRampToValueAtTime(.0001,t+length)
  osc.connect(gain);gain.connect(context.destination);osc.start(t);osc.stop(t+length+.015)
 }
+function playGorillaTrack(){
+ const track=tambourTracks[Math.floor(Math.random()*tambourTracks.length)]
+ const audio=new Audio(track)
+ audio.volume=.65
+ audio.play().catch(()=>{})
+}
 $('#audio').onclick=()=>{sound=!sound;save('audio',sound);audioIcon();unlock();if(sound)tone(523);else context?.suspend()}
 const keys=['C4','D4','E4','F4','G4','A4','B4','C5'],freq=[261.63,293.66,329.63,349.23,392,440,493.88,523.25]
 function meter(){
@@ -249,7 +256,7 @@ stage.onpointerdown=e=>{
  if(status!=='play')start()
  stage.setPointerCapture(e.pointerId)
  pointer={id:e.pointerId,x:e.clientX,y:e.clientY,part}
- if(index===5)beat(e)
+ if(index===5){if(sound)playGorillaTrack();beat(e)}
  else if(index===0)earn(4,e.clientX,e.clientY)
 }
 stage.onpointermove=e=>{
