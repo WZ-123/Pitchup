@@ -1,0 +1,1 @@
+{"name":"pitchup","private":true,"scripts":{"dev":"python3 -m http.server --bind 127.0.0.1 5173","build":"node build.cjs"}}

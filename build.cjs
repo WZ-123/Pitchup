@@ -1,0 +1,5 @@
+const fs=require('fs')
+const js=fs.readFileSync('game.js','utf8')
+new Function(js)
+fs.mkdirSync('dist',{recursive:true})
+fs.writeFileSync('dist/index.html',fs.readFileSync('index.html','utf8').replace('<script src="game.js"></script>',()=>'<script>'+js+'</script>'))
