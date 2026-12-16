@@ -50,6 +50,7 @@ async function load(config){
    meshes.push(o)
  })
  if(index===8){
+   config.poseTail=prepareWuTail(meshes)
    const iris=meshes.find(m=>m.material.name.includes('Butter'))
    iris.material=new T.MeshBasicMaterial({color:0xffe33e})
    // Offset both pupils in the same face-space direction despite the opposite lid slopes.
@@ -122,6 +123,67 @@ async function init(){
  })
  canvas.hidden=true
  window.dispatchEvent(new CustomEvent('petsready',{detail:portraits}))
+}
+// LongCat's tail is a curled tube. Its four bones leave kinks when fully
+// straightened, so pose the original cross-sections along a continuous arc.
+function prepareWuTail(meshes){
+ const parts=meshes.filter(m=>m.userData.part==='Tail')
+ const rings=[],lookup=new Map()
+ // The GLB stores ten points per ring, duplicated at facet and stripe seams.
+ // Coat contains the first ten rings, Stripe shares six and adds the tip.
+ for(const mesh of parts){
+   const pos=mesh.geometry.attributes.position
+   for(let i=0;i<pos.count;i++){
+     const point=new T.Vector3().fromBufferAttribute(pos,i)
+     const key=point.toArray().join(',')
+     if(!lookup.has(key)){
+       if(lookup.size%10===0)rings.push([])
+       const vertex={point,refs:[]}
+       rings.at(-1).push(vertex)
+       lookup.set(key,vertex)
+     }
+     lookup.get(key).refs.push({pos,i})
+   }
+ }
+ const centers=rings.map(r=>r.reduce((v,a)=>v.add(a.point),new T.Vector3()).divideScalar(r.length))
+ const lengths=centers.map((c,i)=>i?c.distanceTo(centers[i-1]):0)
+ rings.forEach((r,i)=>r.forEach(({point})=>point.sub(centers[i])))
+ const tucked=[0,.34,1.12,1.75,1.93,2,2.06,2.24,2.49,2.73,2.88]
+ const x=new T.Vector3(1,0,0),z=new T.Vector3(0,0,1)
+ const base=new T.Quaternion(),frame=new T.Quaternion(),center=new T.Vector3(),v=new T.Vector3()
+ let previous
+ return (p,t)=>{
+   if(p===0&&previous===0)return
+   previous=p
+   const lift=T.MathUtils.smoothstep(p,0,1)
+   const rise=T.MathUtils.smoothstep(p,.18,.84)
+   const straight=T.MathUtils.smoothstep(p,.34,.82)
+   const tilt=T.MathUtils.lerp(-1.22,Math.PI/2-.075,rise)
+   base.setFromAxisAngle(z,tilt).multiply(frame.setFromAxisAngle(x,-Math.PI*(1-lift)))
+   // Bring the base up to the rump as the tail clears the hind legs.
+   // Keep the raised shaft in the viewing plane and bend only the tip.
+   center.set(2+.04*rise,.97+.62*T.MathUtils.smoothstep(p,.46,1),-.04)
+   const tip=.26+.07*Math.sin(t*2.5)
+   const angles=tucked.map((a,i)=>T.MathUtils.lerp(a,tip*T.MathUtils.smoothstep(i,8,10),straight))
+   rings.forEach((ring,i)=>{
+     const angle=angles[Math.min(i,angles.length-1)]
+     if(i){
+       frame.setFromAxisAngle(z,angles[i-1]).premultiply(base)
+       center.addScaledVector(v.copy(x).applyQuaternion(frame),lengths[i])
+     }
+     frame.setFromAxisAngle(z,i?(angles[i-1]+angle)/2:angle).premultiply(base)
+     ring.forEach(({point,refs},j)=>{
+       const theta=j*Math.PI/5,r=point.length()
+       v.set(0,r*Math.sin(theta),-r*Math.cos(theta)).applyQuaternion(frame).add(center)
+       for(const {pos,i} of refs)pos.setXYZ(i,v.x,v.y,v.z)
+     })
+   })
+   for(const {geometry} of parts){
+     geometry.attributes.position.needsUpdate=true
+     geometry.computeVertexNormals()
+     geometry.computeBoundingSphere()
+   }
+ }
 }
 const backCurve=x=>Math.max(0,1-(x/1.85)**2)**2
 // Bend the coat and its stripes together. Keep the shoulder and hip joints fixed.
@@ -232,11 +294,13 @@ function draw(index,p,r,angry,t,matrix,rage=0,laughAge=-1,wu,attackAge=-1){
  const lift=current.arch?.(rage)
  const isTurtle=index===3
  for(const pet of pets.values())pet.root.visible=pet===current
- const w=600*matrix.a,h=400*matrix.d
+ // Give the upright tail headroom without rescaling the cat or its hit targets.
+ const headroom=index===8&&wu?84:0
+ const w=600*matrix.a,h=(400+headroom)*matrix.d
  const ratio=Math.min(devicePixelRatio,2,1800/w)
  if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
    renderer.setSize(w*ratio,h*ratio,false)
- Object.assign(canvas.style,{left:matrix.e+'px',top:matrix.f+'px',width:w+'px',height:h+'px'})
+ Object.assign(canvas.style,{left:matrix.e+'px',top:(matrix.f-headroom*matrix.d)+'px',width:w+'px',height:h+'px'})
  camera.rotation.x=isTurtle?-.31:-.09
  camera.position.set(0,0,1200).applyQuaternion(camera.quaternion)
  const shadow=window.pet3D.shadow
@@ -259,6 +323,8 @@ function draw(index,p,r,angry,t,matrix,rage=0,laughAge=-1,wu,attackAge=-1){
      }
      const swayAxis=new T.Vector3(0,1,0).applyQuaternion(tail.inverse)
      tail.bone.rotateOnWorldAxis(swayAxis,.11*lift*Math.sin(t*3))
+   }else if(index===8){
+     config.poseTail(p,t)
    }else if(tail){
      tail.bone.quaternion.copy(tail.rotation)
      tail.bone.rotateZ((.09+.16*p)*Math.sin(t*3))
@@ -317,7 +383,15 @@ function draw(index,p,r,angry,t,matrix,rage=0,laughAge=-1,wu,attackAge=-1){
    weights[keys.Happy]=angry||index===9?0:Math.min(1,p*1.6)*(1-opening)
    weights[keys.Blink]=angry||laughAge>=0?0:blink*(1-weights[keys.Happy])
  }
+ if(headroom){
+   camera.top+=headroom
+   camera.updateProjectionMatrix()
+ }
  renderer.render(scene,camera)
+ if(headroom){
+   camera.top-=headroom
+   camera.updateProjectionMatrix()
+ }
  const center=new T.Vector3(...config.center)
 
  const pos=center.applyMatrix4(root.matrixWorld)

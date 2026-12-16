@@ -89,6 +89,7 @@ button:active,#action:active,.big:active{transform:translate(4px,4px);box-shadow
 #stage[data-id="1"] .e,#stage[data-id="2"] .e{top:61%;right:6%}
 #stage:is([data-id="3"],[data-id="4"],[data-id="5"]) .b{display:none}
 #stage:is([data-id="3"],[data-id="5"]) .a{bottom:15%;left:8%}
+#stage.wu .c{right:28%}
 #stage[data-id="3"] .d{top:19%;left:19%}
 #stage[data-id="3"] .e{top:70%;right:13%}
 #stage[data-id="4"] .a{bottom:17%;left:7%}
@@ -432,7 +433,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </header>
 <section id="stage" aria-label="抚摸区域" tabindex="0">
 <div class="dots tl"></div><div class="dots br"></div>
-<div class="hud"><div class="level">LV. <span id="number">01</span> <b>/ 10</b></div><div class="difficulty"><i></i><i></i><i></i><span></span></div></div>
+<div class="hud"><div class="level">LV. <span id="number">01</span> <b>/ 09</b></div><div class="difficulty"><i></i><i></i><i></i><span></span></div></div>
 <svg class="deco a"><use href="#star"/></svg><svg class="deco b"><use href="#star"/></svg>
 <svg class="deco c"><use href="#note"/></svg><svg class="deco d"><use href="#note"/></svg>
 <svg class="deco e"><use href="#star"/></svg>
@@ -447,7 +448,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <section class="controls">
 <div class="identity"><h1></h1><span id="latin"></span><button class="square" id="prev" aria-label="上一个角色"><svg><use href="#arrow"/></svg></button><button class="square" id="next" aria-label="下一个角色"><svg><use href="#arrow"/></svg></button></div>
 <div class="meter">
-<div class="caption"><svg><use href="#heart"/></svg><label for="score">好感度</label> <output id="score">0</output><span>/ 100</span></div>
+<div class="caption"><svg><use href="#heart"/></svg><label hidden for="score">好感度</label> <output id="score">0</output><span>/ 100</span></div>
 <div id="anger" hidden role="progressbar" aria-label="不悦值"></div><div id="progress" role="progressbar" aria-label="好感度" aria-valuemin="0" aria-valuemax="100"></div>
 </div>
 <button hidden id="retry" class="big">再试一次</button><button id="action"><svg><use href="#wave"/></svg><span>开始挑战</span><svg><use href="#arrow"/></svg></button>

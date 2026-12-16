@@ -183,6 +183,11 @@ function moveHand(e){
 }
 let index=0, progress=0, showUntil=0, pointer=null, last, lastMoveAt, finish=0
 const stage=$('#actor'),panel=$('#panel'),action=$('#action'),hint=$('#hint span')
+// Keep model, sound and score IDs stable while skipping hidden levels.
+const playable=[]
+function adjacentLevel(step){
+ return playable[(playable.indexOf(index)+step+playable.length)%playable.length]
+}
 const nav=document.createElement('nav')
 nav.className='gridlist'
 const svg=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
@@ -230,7 +235,7 @@ function select(i){
  window.pet3D?.stopLaugh()
  releaseEel(performance.now())
  hideHand()
- index=(i+animals.length)%animals.length
+ index=i
  withdrawal=index===3?(anger[index]===1?1:anger[index]*.78):0
  shy=index===4?anger[4]:0
  irritatedUntil=showUntil=finish=0
@@ -249,11 +254,12 @@ function refreshLevel(){
  const [key,label,diff,bg,id]=levels[index]
  const name=tr(key)
  $('#stage').dataset.id=id
+ $('#stage').classList.toggle('wu',index===8)
  $('#app').style.setProperty('--bg','var(--'+bg+')')
  $('h1').textContent=name
  $('#latin').textContent=label
- $('#number').textContent=String(index+1).padStart(2,'0')
- $('.level b').textContent='/ '+String(animals.length).padStart(2,'0')
+ $('#number').textContent=String(playable.indexOf(index)+1).padStart(2,'0')
+ $('.level b').textContent='/ '+String(playable.length).padStart(2,'0')
  $('.difficulty span').textContent=tr(['','easy','medium','hard'][diff])
  document.querySelectorAll('.difficulty i').forEach((el,j)=>el.className=j<diff?'':'empty')
  $('#stage').setAttribute('aria-label',name+' '+levelTip())
@@ -265,7 +271,7 @@ function refreshLanguage(){
  $('#progress').setAttribute('aria-label',tr('affection'))
  retry.textContent=tr('retry')
  audioIcon()
- Array.from(nav.children).forEach((btn,i)=>labelButton(btn,i))
+ Array.from(nav.children).forEach((btn,i)=>labelButton(btn,playable[i]))
  refreshLevel()
  update()
  if(panel.open)refreshPanel()
@@ -311,6 +317,7 @@ function update(){
  const n=index===8&&bad?Math.max(1,Math.round(bad*100)):Math.floor((bad||p)*100)
  $('#score').value=n
  const angerLabel=tr(index===8?'rage':'irritation')
+ $('.caption label').hidden=!(index===8&&bad)
  $('.caption label').textContent=bad?angerLabel:tr('affection')
  $('#anger').setAttribute('aria-label',angerLabel)
  $('#anger').hidden=!bad
@@ -330,7 +337,7 @@ function update(){
    $('#hint').dataset.alert=String(wu.phase==='growl')
  }else $('#hint').dataset.alert='false'
  action.className=playing?'playing':''
- const text=tr(done?(index===animals.length-1?'results':'advance'):p||bad!==initialAnger[index]?'resume':'start')
+ const text=tr(done?(index===playable.at(-1)?'results':'advance'):p||bad!==initialAnger[index]?'resume':'start')
  const content=playing?'<strong>'+keys[note]+'</strong>'+keys.map((_,i)=>'<i style="--h:'+(7+i*3)+'px" class="'+(i<=note?'on':'')+'"></i>').join(''):text
  const markup=svg(playing?'note':done?'check':'wave')+'<span>'+content+'</span>'+svg(playing?'pause':'arrow')
  if(action.dataset.state!==content){
@@ -344,8 +351,10 @@ function labelButton(btn,i){
  btn.querySelector('span').textContent=levelName(i)
 }
 function addButton(content,i){
+ if(levels[i][0]==='tiger')return
+ playable.push(i)
  const btn=document.createElement('button')
- btn.innerHTML=content+'<small>'+String(i+1).padStart(2,'0')+'</small><span></span><b></b>'
+ btn.innerHTML=content+'<small>'+String(playable.length).padStart(2,'0')+'</small><span></span><b></b>'
  labelButton(btn,i)
  btn.onclick=()=>{panel.close();select(i)}
  nav.append(btn)
@@ -357,7 +366,7 @@ window.addEventListener('petsready',({detail})=>{
      const img=new Image()
      img.src=portrait
      img.alt=''
-     nav.children[i].firstElementChild.replaceWith(img)
+     nav.children[playable.indexOf(i)].firstElementChild.replaceWith(img)
      continue
    }
    addButton(`<img src="${portrait}" alt="" draggable="false">`,animals.length)
@@ -366,7 +375,8 @@ window.addEventListener('petsready',({detail})=>{
    initialAnger.push(rage)
    anger.push(rage)
  }
- $('.level b').textContent='/ '+animals.length
+ refreshLevel()
+ if(panel.open)refreshPanel()
  resize()
  render(performance.now())
 },{once:true})
@@ -386,14 +396,15 @@ function showPanel(title,body,redraw){
  panel.scrollTop=0
 }
 function roster(summary=false){
- Array.from(nav.children).forEach((btn,i)=>{
+ Array.from(nav.children).forEach((btn,position)=>{
+   const i=playable[position]
    const n=Math.floor(scores[i]*100)
    btn.setAttribute('aria-current',String(i===index))
    btn.classList.toggle('done',n===100)
    btn.style.setProperty('--pct',n+'%')
    btn.querySelector('b').innerHTML='<i></i>'+n+'%'
  })
- showPanel(tr(summary?'summary':'roster')+'  '+scores.filter(v=>v===1).length+'/'+animals.length,nav,()=>roster(summary))
+ showPanel(tr(summary?'summary':'roster')+'  '+playable.filter(i=>scores[i]===1).length+'/'+playable.length,nav,()=>roster(summary))
 }
 function reset(){
  if(index===9)bossCuesPlayed=0
@@ -421,8 +432,8 @@ function start(){
  update()
 }
 $('#roster').onclick=()=>roster()
-$('#prev').onclick=()=>select(index-1)
-$('#next').onclick=()=>select(index+1)
+$('#prev').onclick=()=>select(adjacentLevel(-1))
+$('#next').onclick=()=>select(adjacentLevel(1))
 $('#dismiss').onclick=()=>panel.close()
 function resumeWu(){
  if(index===8&&!panel.open&&!document.hidden)wu.resume(performance.now())
@@ -439,16 +450,20 @@ $('#hint').onclick=()=>{
 action.onclick=()=>{
  if(playing)pause()
  else if(scores[index]===1){
-   if(index===animals.length-1)roster(true)
-   else select(index+1)
+   if(index===playable.at(-1))roster(true)
+   else select(adjacentLevel(1))
  }else start()
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){window.petSounds.stop();if(playing&&!panel.open)pause()}})
 function resize(){
  const {width,height}=stage.getBoundingClientRect()
  if(!width||!height)return
- const size=Math.min(width/600,height/350)
- pet.setAttribute('viewBox',`${300-width/size/2} ${182-height/size/2} ${width/size} ${height/size}`)
+ // Keep the model, hints and pointer coordinates on the same scale.
+ const zoom=index===7?1.2:index===9?1.595:1
+ const heightZoom=index===7?1.1:index===9?1.452:1
+ const size=Math.min(width/600*zoom,height/350*heightZoom)
+ const centerY=index===9?195:182
+ pet.setAttribute('viewBox',`${300-width/size/2} ${centerY-height/size/2} ${width/size} ${height/size}`)
 }
 window.addEventListener('resize',resize)
 if(window.ResizeObserver)new ResizeObserver(resize).observe(stage)

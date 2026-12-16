@@ -31,7 +31,7 @@ async function main(){
    assert.equal(await lang(),code)
    assert.equal(await p.innerText('h1'),name)
    await p.click('#roster')
-   assert.equal(await p.locator('.gridlist button').count(),10)
+   assert.equal(await p.locator('.gridlist button').count(),9)
    if(code==='fr')await shot('fr')
    await p.click('#dismiss')
    for(const [width,height] of [[320,480],[568,320],[390,844]]){
@@ -42,13 +42,13 @@ async function main(){
      await p.click('#dismiss')
      if(code==='fr'&&width===320){
        await p.click('#roster')
-       await p.locator('.gridlist button').nth(7).click()
+       await p.locator('.gridlist button').nth(6).click()
        await p.waitForTimeout(350)
        await shot('small')
      }
      const issues=await p.evaluate(()=>{
        const out=[]
-       for(let i=0;i<animals.length;i++){
+       for(const i of playable){
          select(i)
          if($('.brand').getBoundingClientRect().right>$('#language').getBoundingClientRect().left)out.push([i,'brand'])
          if(i===8)hint.textContent=levelTip()
@@ -100,11 +100,11 @@ async function main(){
  await change('es')
  await p.click('#audio')
  await p.click('#roster')
- await p.locator('.gridlist button').nth(7).click()
+ await p.locator('.gridlist button').nth(6).click()
  await p.waitForTimeout(450)
  await shot('es')
  assert.deepEqual(errors,[])
- console.log('Six languages, ten levels, browser preferences and persistence passed')
+ console.log('Six languages, nine levels, browser preferences and persistence passed')
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

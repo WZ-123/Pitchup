@@ -12,7 +12,8 @@ const onlyWu=process.env.QA_ONLY==='nooooo'
 let c=await page.context().newCDPSession(page)
 let shot=name=>page.screenshot({path:'qa-screenshots/'+name+'.png'})
 if(!onlyWu)await shot(mobile?'phone':'desktop')
-for(let i=0;i<10;i++){
+const order=await page.evaluate(()=>playable)
+for(const [position,i] of order.entries()){
 if(onlyWu&&i!==8)continue
 if(process.env.QA_FROM&&i<Number(process.env.QA_FROM))continue
 await page.click('#roster')
@@ -40,7 +41,7 @@ if(i===0||onlyWu)await shot(mobile?'gallery-phone':'gallery')
      return connect.call(this,destination,...rest)
    }
  })
-await page.locator('nav button').nth(i).click()
+await page.locator('nav button').nth(position).click()
 let value=()=>page.locator('#progress').getAttribute('aria-valuenow')
 let rage=()=>page.locator('#anger').getAttribute('aria-valuenow')
 async function drag(x,y,x2,shotName,stepMs=0){
@@ -333,14 +334,14 @@ if(onlyWu){
  continue
 }
 await page.click('#action')
-if(!/挑战成绩.*10\/10/.test(await page.locator('h2').innerText()))throw Error('summary')
+if(!/挑战成绩.*9\/9/.test(await page.locator('h2').innerText()))throw Error('summary')
 await page.click('#dismiss')
 await page.click('#roster')
 await page.locator('nav button').first().click()
 await page.click('#hint')
 await page.locator('#reset').click()
 await page.click('#roster')
-if(await page.locator('nav .done').count()!=9)throw Error('reset')
+if(await page.locator('nav .done').count()!=8)throw Error('reset')
 if(errors.length)throw errors[0]
 await page.close()
 }
