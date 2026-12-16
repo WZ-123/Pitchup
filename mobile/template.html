@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff"><title>PitchUp! 摸摸乐</title>
+<!--CSS-->
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-9-9 9 9-9 9" stroke-width="3.1"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m4 4 16 16M20 4 4 20" stroke-width="3.5"/></symbol>
+<symbol id="heart" viewBox="0 0 26 23"><path d="M1 4h3V1h6v3h6V1h6v3h3v9h-3v3h-3v3h-3v3h-6v-3H7v-3H4v-3H1z" fill="#ff006e" stroke="black" stroke-width="2"/><path d="M5 9V6h3" stroke="white" stroke-width="2"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M3 12l6 6L21 5" stroke-width="4"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke-width="6"/></symbol>
+<symbol id="note" viewBox="0 0 40 52"><path d="M16 3h5c3 10 19 8 15 27-3-8-9-8-14-11v22c0 11-21 14-21 3 0-7 8-10 15-9z" fill="currentColor" stroke="#000" stroke-width="3"/></symbol>
+<symbol id="star" viewBox="0 0 60 60"><path d="M30 3l7 19 20 8-20 6-7 21-7-21-20-6 20-8z" stroke="#000" fill="currentColor" stroke-width="3.3"/></symbol>
+<symbol id="wave" viewBox="0 0 40 30"><path d="M2 12v6M9 6v18M16 0v30M23 9v12M30 4v22M37 11v8" stroke-width="4"/></symbol>
+</defs></svg>
+<main id="app">
+<header><div class="brand" aria-label="PitchUp!"><svg viewBox="0 0 40 40"><path d="M0 21 21 0l19 20h-9v18H10V21z" fill="black"/><path d="M14 18h-5L21 6l11 12h-5v15H14z" fill="#ff006e"/><path d="M17 21h7v3h-7zm0 5h7v3h-7z" fill="black"/></svg>PITCH<span>UP!</span></div>
+<button id="audio" aria-label="关闭音效" class="square"><svg><use href="#sound"/></svg></button>
+<button id="roster" aria-label="动物图鉴" class="square"><svg><use href="#grid"/></svg></button>
+</header>
+<section id="stage" aria-label="抚摸区域" tabindex="0">
+<div class="dots tl"></div><div class="dots br"></div>
+<div class="hud"><div class="level">LV. <span id="number">01</span> <b>/ 07</b></div><div class="difficulty"><i></i><i></i><i></i><span></span></div></div>
+<svg class="deco a"><use href="#star"/></svg><svg class="deco b"><use href="#star"/></svg>
+<svg class="deco c"><use href="#note"/></svg><svg class="deco d"><use href="#note"/></svg>
+<svg class="deco e"><use href="#star"/></svg>
+<div id="actor"></div><div id="effects"></div>
+<div id="hint"><span></span></div>
+</section>
+<div class="checkers"></div>
+<section class="controls">
+<div class="identity"><h1></h1><span id="latin"></span><button class="square" id="prev" aria-label="上一个角色"><svg><use href="#arrow"/></svg></button><button class="square" id="next" aria-label="下一个角色"><svg><use href="#arrow"/></svg></button></div>
+<div class="meter">
+<div class="caption"><svg><use href="#heart"/></svg>好感度 <output id="score">0</output><span>/ 100</span></div>
+<div id="progress" role="progressbar" aria-label="好感度" aria-valuemin="0" aria-valuemax="100"></div>
+</div>
+<button id="action"><svg><use href="#wave"/></svg><span>开始挑战</span><svg><use href="#arrow"/></svg></button>
+</section>
+<dialog id="panel"><div class="panelHead"><h2></h2><button class="square" id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button></div><div id="content"></div></dialog>
+</main>
+<!--JS-->
+</body></html>
