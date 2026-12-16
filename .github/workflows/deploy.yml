@@ -27,6 +27,9 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm run build && test -s dist/index.html
+      - run: git diff --exit-code -- models.bundle.js
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
       - name: Install Wrangler
         run: npm install --prefix "$RUNNER_TEMP/cloudflare" --no-audit --no-fund wrangler@4.92.0
       - name: Publish to pitchup-879.pages.dev
