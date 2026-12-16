@@ -18,13 +18,13 @@ const assert=require('node:assert/strict')
        if(this.buffer){
          const analyser=this.context.createAnalyser()
          this.connect(analyser)
-         const record={index,peak:0}
+         const record={index,peak:0,offset:args[1]||0,duration:args[2]??this.buffer.duration}
          voices.push(record)
          const samples=new Float32Array(analyser.fftSize)
          const sample=()=>{
            analyser.getFloatTimeDomainData(samples)
            for(const v of samples)record.peak=Math.max(record.peak,Math.abs(v))
-           if(!record.peak)requestAnimationFrame(sample)
+           if(record.peak<=.001)requestAnimationFrame(sample)
          }
          sample()
        }
@@ -71,7 +71,43 @@ const assert=require('node:assert/strict')
      }
      await page.waitForFunction(i=>voices.filter(v=>v.index===i&&v.peak>.001).length>=2,i,{timeout:4000})
    }
-   console.log(await page.evaluate(()=>voices))
+   const bossVoices=()=>page.evaluate(()=>voices.filter(v=>v.index===9))
+   await down(9)
+   for(let i=0;i<3;i++){
+     await slide(1249)
+     assert.equal((await bossVoices()).length,i)
+     assert(Math.abs(await slide(1)-(i+1)/4)<1e-8)
+     await page.mouse.up()
+     await page.waitForFunction(i=>voices.filter(v=>v.index===9&&v.peak>.001).length===i+1,i,{timeout:3000})
+     const cue=(await bossVoices())[i]
+     assert(cue.duration>1.15&&cue.duration<1.25)
+     assert(Math.abs(cue.offset-i*1.52)<.01)
+     await down(9)
+   }
+   assert.equal(await slide(1250),1)
+   await page.mouse.up()
+   await page.waitForFunction(()=>voices.some(v=>v.index===9&&v.duration===12&&v.peak>.001),null,{timeout:3000})
+   assert.equal((await bossVoices())[3].duration,12)
+   await page.evaluate(()=>reset())
+   await down(9)
+   await slide(1250)
+   assert.equal((await bossVoices())[4].offset,0)
+   await page.evaluate(()=>adjust(-200,performance.now()))
+   await slide(201)
+   await page.mouse.up()
+   assert.equal((await bossVoices()).length,5)
+   await page.click('#audio')
+   await down(9)
+   await slide(1250)
+   await page.mouse.up()
+   await page.click('#audio')
+   await down(9)
+   await slide(100)
+   assert.equal((await bossVoices()).length,5)
+   await slide(1150)
+   await page.mouse.up()
+   assert(Math.abs((await bossVoices())[5].offset-3.04)<.01)
+   console.log(await bossVoices())
    assert.equal(await page.evaluate(()=>tones),0)
    assert.deepEqual(errors,[])
  }finally{await browser.close()}

@@ -3,7 +3,6 @@ import rajang_happy from './audio/pets/rajang-happy.wav'
 import rajang_annoyed from './audio/pets/rajang-annoyed.wav'
 import rajang_warn from './audio/pets/rajang-warn.wav'
 import rajang_angry from './audio/pets/rajang-angry.wav'
-import cat_annoyed from './audio/pets/cat-annoyed.wav'
 import cat_happy from './audio/pets/cat-happy.wav'
 import cat_pet from './audio/pets/cat-pet.wav'
 import dog_angry from './audio/pets/dog-angry.wav'
@@ -21,16 +20,18 @@ import tiger_annoyed from './audio/pets/tiger-annoyed.wav'
 import tiger_happy from './audio/pets/tiger-happy.wav'
 import tiger_pet from './audio/pets/tiger-pet.wav'
 import tiger_warn from './audio/pets/tiger-warn.wav'
-import combo1 from './audio/kitten-pet/combo-1.wav'
-import combo2 from './audio/kitten-pet/combo-2.wav'
-import combo3 from './audio/kitten-pet/combo-3.wav'
-import {catHisses} from './wu.js'
+import {catGrowls,catHisses} from './wu.js'
 import {readClip} from './voice.js'
 
+import boss1 from './audio/boss-pet/level-1.wav'
+import boss2 from './audio/boss-pet/level-2.wav'
+import boss3 from './audio/boss-pet/level-3.wav'
+
 const banks={
+ 9:{pet:[boss1,boss2,boss3]},
  7:{pet:rajang_pet,happy:rajang_happy,annoyed:rajang_annoyed,warn:rajang_warn,angry:rajang_angry},
  0:{pet:dog_pet,happy:dog_happy,annoyed:dog_annoyed,warn:dog_warn,angry:dog_angry},
- 1:{pet:cat_pet,happy:cat_happy,annoyed:cat_annoyed,warn:[combo1,combo2,combo3],angry:catHisses},
+ 1:{pet:cat_pet,happy:cat_happy,warn:catGrowls,angry:catHisses},
  2:{pet:raven_pet,happy:raven_happy,annoyed:raven_annoyed,warn:raven_warn,angry:raven_angry},
  6:{pet:tiger_pet,happy:tiger_happy,annoyed:tiger_annoyed,warn:tiger_warn,angry:tiger_angry}
 }
@@ -100,7 +101,7 @@ function loopBuffer(ctx,index,kind){
  return {buffer,starts,ends}
 }
 
-let active,combo=0,released=false,idleAt=0
+let active,growlIndex=0,released=false,idleAt=0
 const rooms=new WeakMap()
 function position(){
  const {source,started,starts,offset}=active
@@ -112,13 +113,13 @@ function position(){
 function stop(fade=.09){
  if(!active)return
  const {source,gain,sequence}=active,t=source.context.currentTime
- if(sequence)combo=(position().part+1)%3
+ if(sequence)growlIndex=(position().part+1)%active.starts.length
  gain.gain.setTargetAtTime(0,t,fade/4)
  source.stop(t+fade*1.5)
  active=null
  idleAt=0
 }
-function play(index,kind,ctx,age=0,once=false){
+function play(index,kind,ctx,age=0,once=false,line=0){
  stop(.24)
  if(!rooms.has(ctx))rooms.set(ctx,{input:room(ctx),loops:new Map()})
  const {input,loops}=rooms.get(ctx),key=index+kind
@@ -127,25 +128,28 @@ function play(index,kind,ctx,age=0,once=false){
  const sequence=index===1&&kind==='warn'
  const attack=index===7&&kind==='angry'
  if(attack&&(age<0||age>=ends[0]))return
- const offset=sequence?starts[combo]:attack?age:0
+ const offset=index===9?starts[line]:sequence?starts[growlIndex]:attack?age:0
  const source=ctx.createBufferSource(),gain=ctx.createGain(),started=ctx.currentTime
  source.buffer=buffer
  source.loop=!attack&&!once
  gain.gain.setValueAtTime(0,started)
- gain.gain.setTargetAtTime(sequence ? .5 : 1,started,kind==='angry' ? .009 : .028)
+ gain.gain.setTargetAtTime(1,started,kind==='angry' ? .009 : .028)
  source.connect(gain).connect(input)
  source.onended=()=>{
    if(once&&active?.source===source)active=null
    source.disconnect();gain.disconnect()
  }
- source.start(started,offset)
+ if(index===9)source.start(started,offset,ends[line]-offset)
+ else source.start(started,offset)
  active={index,kind,source,gain,started,starts,ends,offset,sequence}
 }
 function success(index,context){
+ if(index===9)return stop(.035)
  if(banks[index]&&context)play(index,'happy',context,0,true)
 }
 function stroke(index,sign,anger,now,context){
  if(!banks[index]||!context)return
+ if(index===9)return
  const kind=anger===1?'angry':sign>0?'pet':anger>0?'warn':''
  if(!kind){stop();return}
  if(active?.kind!==kind||active.index!==index||(released&&active.sequence))play(index,kind,context)
@@ -160,9 +164,9 @@ function release(){
  }
 }
 function idle(index,score,anger,now,context,age=0){
- if(!banks[index]||!context||context.currentTime<idleAt)return
- const kind=anger===1?'angry':anger>0?'annoyed':score>0?'happy':''
+ if(index===9||!banks[index]||!context||context.currentTime<idleAt)return
+ const kind=anger===1?'angry':anger>0?(index===1?'warn':'annoyed'):score>0?'happy':''
  if(!kind){stop();return}
  if(active?.kind!==kind||active.index!==index)play(index,kind,context,age)
 }
-export const petSounds={success,stroke,idle,stop,release,resetCombo(){stop();combo=0}}
+export const petSounds={success,stroke,idle,stop,release,bossCue(line,ctx){if(ctx)play(9,'pet',ctx,0,true,line)},resetGrowls(){stop();growlIndex=0}}

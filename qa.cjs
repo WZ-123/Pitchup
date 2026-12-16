@@ -4,7 +4,7 @@ const b=await chromium.launch({headless:true,args:['--mute-audio','--enable-unsa
 try{
 for(const mobile of [false,true]){
 if(process.env.QA_DEVICE&&process.env.QA_DEVICE!==(mobile?'touch':'mouse'))continue
-const page=await b.newPage({viewport:mobile?{width:390,height:844}:{width:1100,height:700},hasTouch:mobile})
+const page=await b.newPage({locale:'zh-CN',viewport:mobile?{width:390,height:844}:{width:1100,height:700},hasTouch:mobile})
 const errors=[];page.on('pageerror',e=>errors.push(e))
 await page.goto(process.env.QA_URL||'http://127.0.0.1:5173/dist/')
 await page.waitForFunction(()=>animals.length===10)
@@ -85,7 +85,7 @@ if(i===1||i===3){
    return drag(260+fold*38,285+fold*6,328)
  }
  if(i===1){
-   await drag(409,198,451,null,35)
+   await drag(410,313,453,null,35)
    assert(+await value()>0,'tail')
    await reset()
    await drag(180,155,286,mobile?'touch':'drag',70)
@@ -138,23 +138,46 @@ if(i===8){
    else {await page.mouse.move(pt.x,pt.y);await page.mouse.down()}
  }
  const up=()=>mobile?c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):page.mouse.up()
- const phase=name=>page.waitForFunction(n=>wu.phase===n,name,{timeout:3500})
+ const phase=name=>page.waitForFunction(n=>wu.phase===n,name,{timeout:5500})
  const marks=()=>page.locator('#wounds').getAttribute('data-marks')
  assert(await page.evaluate(()=>wu.phase==='intro'),'intro on selection')
  await press(104,146);await up()
  assert(await value()==='0'&&await marks()==='0','intro lock')
  const freshChew=()=>page.waitForFunction(()=>wu.phase==='chew'&&performance.now()-wu.since<1450,null,{timeout:13000})
  await freshChew()
+ const total=()=>page.evaluate(()=>scores[8]>0?4000+scores[8]*5000:4000*(1-anger[8]/.99))
+ const posture=alert=>page.evaluate(a=>angry===a&&document.querySelector('#hint').dataset.alert===String(a)&&
+   Math.abs(target(0).spine.angle-12-16*anger[8])<.01,alert)
+ assert(await posture(false)&&await rage()==='99','safe before first score')
+ if(mobile)await shot('wu-safe')
+ await phase('growl')
+ assert(await posture(true),'idle warning')
+ if(mobile)await shot('wu-danger')
+ await phase('chew')
+ assert(await posture(false),'idle recovery')
  await page.click('#hint')
+ const checkSpine=async()=>assert(await page.evaluate(()=>{
+   const s=target(0).spine,a=s.angle*Math.PI/180
+   for(let u=-s.rx;u<=s.rx;u+=3)for(let v=-s.ry;v<=s.ry;v+=3){
+     if((u/s.rx)**2+(v/s.ry)**2>=1)continue
+     if(pet3D.hit(s.x+u*Math.cos(a)-v*Math.sin(a),s.y+u*Math.sin(a)+v*Math.cos(a))?.sign!==1)return false
+   }
+   return pet3D.hit(447,145)?.sign===1&&pet3D.hit(490,200)?.sign===-1&&pet3D.hit(456,238)?.sign===-1
+ }),'spine accepts touch, thigh rejects it')
+ await checkSpine()
  if(!mobile)await shot('hint8')
  if(mobile)await shot('wu-chew')
  await press(104,146);await wait(150)
- assert(await page.evaluate(()=>wu.petting&&!angry),'head feedback while touching')
+ assert(await page.evaluate(()=>wu.petting&&!angry&&scores[8]===0&&anger[8]<.99&&Math.abs(target(0).spine.angle-12-16*anger[8])<.01),'anger and back change during first contact')
+ if(mobile)await shot('wu-first-contact')
  await up()
- const head=+await value()
- assert(head>0&&head<8,'quick head tap')
- await page.waitForFunction(()=>!angry&&anger[8]===0&&scores[8]>0,null,{timeout:900})
+ const head=await total()
+ assert(head>0&&head<400,'quick head tap')
+ await wait(550)
+ assert(+await rage()>0&&+await rage()<99&&+await value()===0,'anger falls before affection')
+ assert(await posture(false),'back follows remaining anger')
  if(mobile)await shot('wu-calm')
+ await checkSpine()
  assert(await page.evaluate(()=>{
    const h=target(0)
    for(let dx=-h.rx;dx<=h.rx;dx+=4)for(let dy=-h.ry;dy<=h.ry;dy+=4){
@@ -164,26 +187,35 @@ if(i===8){
  }),'head hint and body')
  for(const [x,y] of [[48,110],[140,81]]){
    await freshChew()
-   const before=+await value()
+   const before=await total()
    await press(x,y);await wait(150);await up()
-   assert(+await value()>before,'ear '+x)
+   assert(await total()>before,'ear '+x)
  }
  await freshChew()
- const ears=+await value()
- await press(490,200);await wait(150);await up()
- const both=await value()
- assert(+both>ears&&+both-ears<8,'tail root')
+ const ears=await total()
+ await page.waitForFunction(()=>wu.phase==='chew'&&performance.now()-wu.since>=3300)
+ await press(447,145);await wait(1250)
+ assert(await page.evaluate(()=>wu.petting&&wu.phase==='chew'),'safe touch through idle deadline')
+ await up()
+ let both=await total()
+ assert(both-ears>=1200&&both-ears<=1500,'tail root')
+ await wait(1550)
+ assert(await posture(false)&&await page.evaluate(()=>wu.phase==='chew'),'calm after late release')
+ if(mobile)await shot('wu-after-release')
+ await press(490,200);await phase('growl');await up()
+ assert(await total()===both&&await marks()==='0','old thigh target should not score')
  // The idle warning must start with no contact at all.
  await phase('growl')
  if(mobile)await shot('wu-warning')
  await press(104,146);await wait(800)
  assert(await page.evaluate(()=>wu.phase==='growl')&&await marks()==='0','new contact has release time')
  await up();await phase('chew')
- assert(await value()===both,'warning touch cannot earn points')
+ assert(await total()===both,'warning touch cannot earn points')
  await freshChew()
  await press(104,146);await phase('growl')
  await wait(800);await up();await phase('chew')
- assert(await value()===both&&await marks()==='0','safe release')
+ assert(Math.abs(await total()-both-1500)<.01&&await marks()==='0','long touch keeps only safe time')
+ both=await total()
  for(let n=1;n<=3;n++){
    await phase('growl')
    await press(104,146)
@@ -192,7 +224,7 @@ if(i===8){
    await page.waitForFunction(n=>wu.marks===n,n,{timeout:1600})
    if(mobile&&n===2)await shot('wu-impact')
    await phase(n===3?'quiet':'chew')
-   assert(+await marks()===n&&await value()===both,'warning lock and one mark per press')
+   assert(+await marks()===n&&await total()===both,'warning lock and one mark per press')
    assert(await page.locator('#retry').isVisible()===(n===3),'third strike')
    if(mobile&&n===3)await shot('wu-loss')
    await up()
@@ -206,11 +238,25 @@ if(i===8){
  assert(await marks()==='0'&&await rage()==='99'&&await value()==='0','retry')
  await freshChew()
  for(let n=0;n<30&&await value()!=='100';n++){
-   await freshChew()
-   const prev=+await value()
-   await press(104,146);await wait(470);await up()
-   const gain=+await value()-prev
-   assert(gain>0&&gain<=14,'chew score')
+   await phase('chew')
+   const prev=await total()
+   await press(447,145);await wait(820)
+   assert(await total()>prev,'live progress before release')
+   if(n===1||n===2||n===4){
+     assert(await posture(false)&&await page.evaluate(()=>wu.petting&&pointer!==null&&pet.innerHTML.includes('ff6266')),'heart and back while held')
+     if(mobile)await shot('wu-live-'+n)
+   }
+   if(n===4)assert(+await value()>0&&+await rage()===0,'live affection before release')
+   await wait(110);await up()
+   const gain=await total()-prev
+   if(n===1||n===2||n===4){
+     await wait(550)
+     assert(await posture(false),'back matches meter')
+     await checkSpine()
+     assert(n===4?+await value()>0&&+await rage()===0:+await rage()>0&&+await value()===0,'anger then affection')
+     if(mobile)await shot('wu-step-'+n)
+   }
+   assert(gain>0&&gain<=1500,'chew score')
  }
 }
 if(i>=5&&i!==8){
@@ -251,8 +297,8 @@ if(i===4){
  if(mobile)await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
  else{await page.mouse.move(x,y);await page.mouse.down()}
  await wait(750)
- assert(await value()===first,'premature fear')
- await wait(1100)
+ assert(+await value()>+first&&await rage()==='0','live eel gain')
+ await wait(1350)
  assert(+await rage()>0&&await value()=='0','one second limit')
  if(!mobile)await shot('eel-shy')
  if(mobile)await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})

@@ -40,8 +40,14 @@ export function poseRajang({root,bones,config},age,camera){
  }
  root.position.set(config.x,config.y,0)
  root.scale.setScalar(config.scale)
- if(age<0||age>=3.05)return
+ // Lift the chin clear of the chest at rest, keeping the original attack pose.
  const weight=smooth(age,0,.24)*(1-smooth(age,2.53,3.05))
+ const rest=1-weight
+ const head=bones.Head
+ head.bone.position.copy(head.base).add(new V(0,.84*rest,0).applyQuaternion(head.inverse))
+ head.bone.scale.setScalar(1-.09*rest)
+ head.bone.quaternion.premultiply(rotation(-.32*rest,0,0))
+ if(age<0||age>=3.05)return
  const beat=(age-.46)/.48
  const step=MathUtils.clamp(Math.round(beat),0,4)
  const side=step%2?-1:1
@@ -59,8 +65,7 @@ export function poseRajang({root,bones,config},age,camera){
  }
  bones.Head.bone.rotateX(-.18*weight+.21*impact)
  root.position.x+=26*twist
- root.scale.setScalar(config.scale*(1+.075*weight+.025*impact))
- root.position.y-=9*weight
+ root.scale.setScalar(MathUtils.lerp(config.scale,61,weight)*(1+.075*weight+.025*impact))
  for(const sign of [-1,1]){
    const suffix=sign===1?'.L':'.R'
    const n=MathUtils.clamp(Math.round((beat-(sign===1?0:1))/2)*2+(sign===1?0:1),sign===1?0:1,sign===1?4:3)

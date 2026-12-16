@@ -6,7 +6,7 @@
 |---|---|---|
 |小猫|抚摸|[Cat Purring · Joao_Janz](https://freesound.org/people/Joao_Janz/sounds/473696/)|
 |小猫|开心|[Cat happy meow · alizardguy](https://freesound.org/people/alizardguy/sounds/668632/)|
-|小猫|恼火|[Cat_growl · Islabonita](https://freesound.org/people/Islabonita/sounds/471059/) 的 1.45 至 3.25 秒|
+|小猫|旧版恼火（仅早期试听）|[Cat_growl · Islabonita](https://freesound.org/people/Islabonita/sounds/471059/) 的 1.45 至 3.25 秒|
 |小狗|抚摸|[Dog Panting · onehugeeye](https://freesound.org/people/onehugeeye/sounds/511319/)，放慢喘息节奏|
 |小狗|开心|[Dog play · cribbler](https://freesound.org/people/cribbler/sounds/396307/)|
 |小狗|恼火|[Low dog growl · Audiofisch](https://freesound.org/people/Audiofisch/sounds/868756/)|

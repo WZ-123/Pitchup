@@ -1,8 +1,8 @@
 import {poseRajang} from './rajang.js'
 import {petSounds} from './pet-sounds.js'
 window.petSounds=petSounds
-import {createWu,silence} from './wu.js'
-window.wuAudio={createWu,silence}
+import {createWu,silence,wuMood} from './wu.js'
+window.wuAudio={createWu,silence,wuMood}
 import {prepareBoss,poseBoss,playLaugh,stopLaugh} from './boss.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -21,7 +21,7 @@ const roster=[
  {index:3,data:turtle,scale:157,yaw:-1.06,x:17,y:-73,center:[0,.63,1.13],radius:[57,47]},
  {index:5,data:mouse,name:'小老鼠',scale:150,yaw:-.32,x:-16,y:-127,center:[0,1.17,.32],radius:[72,53]},
  {index:6,data:tiger,name:'老虎',scale:110,yaw:-.42,x:-30,y:-124,center:[0,1.84,.44],radius:[85,55]},
- {index:7,data:rajang,name:'金狮子',scale:61,yaw:-.16,x:6,y:-126,center:[1.53,2.23,.63],radius:[35,24]},
+ {index:7,data:rajang,name:'金狮子',scale:67,yaw:-.055,x:0,y:-135,center:[0,1.73,.8],radius:[51,25]},
  {index:8,data:longCat,name:'老吴',rage:.99,scale:96,yaw:0,x:-10,y:-122,center:[-1.94,1.92,.85],radius:[58,42]},
  {index:9,data:boss,name:'最终 Boss',scale:68,yaw:-.18,x:0,y:-128,center:[0,1.82,1],radius:[47,29]}
 ]
@@ -72,6 +72,14 @@ async function load(config){
    bones.Head.glare=eyes
  }
  if(index===9)prepareBoss(meshes,bones)
+ if(index===1){
+   // Bend around the kitten's front axis, expressed in each joint's rest frame.
+   for(const [part,angle] of [['Tail.01',-.92],['Tail.02',-.44],['Tail.03',1.22]]){
+     const joint=bones[part]
+     const axis=new T.Vector3(0,0,1).applyQuaternion(joint.inverse)
+     joint.lowered=new T.Quaternion().setFromAxisAngle(axis,angle).multiply(joint.rotation)
+   }
+ }
  if(index===3)config.poseNeck=prepareTurtle(meshes,bones.Head)
  root.scale.setScalar(scale)
  root.rotation.order='YXZ'
@@ -115,10 +123,10 @@ async function init(){
  canvas.hidden=true
  window.dispatchEvent(new CustomEvent('petsready',{detail:portraits}))
 }
+const backCurve=x=>Math.max(0,1-(x/1.85)**2)**2
 // Bend the coat and its stripes together. Keep the shoulder and hip joints fixed.
 function prepareArch(root,meshes){
  const body=meshes.filter(m=>m.userData.part==='Body')
- const curve=x=>Math.max(0,1-(x/1.85)**2)**2
  const original=body.map(m=>m.geometry.attributes.position.array.slice())
  const coat=body.find(m=>m.material.name.includes('Coat')).material
  const tufts=[]
@@ -145,7 +153,7 @@ function prepareArch(root,meshes){
    body.forEach(({geometry},j)=>{
      const pos=geometry.attributes.position,base=original[j]
      for(let i=0;i<pos.count;i++){
-       const bend=curve(base[i*3])
+       const bend=backCurve(base[i*3])
        pos.setY(i,base[i*3+1]+bend*lift)
        pos.setZ(i,base[i*3+2]*(1+.14*bend*rage))
      }
@@ -153,15 +161,14 @@ function prepareArch(root,meshes){
      geometry.computeVertexNormals()
    })
    for(const {tuft,x} of tufts){
-     tuft.position.set(x,2.08+curve(x)*lift,0)
+     tuft.position.set(x,2.08+backCurve(x)*lift,0)
      tuft.rotation.z=Math.atan(-4*x/1.85**2*(1-(x/1.85)**2)*lift)
      tuft.scale.setScalar(Math.max(.001,rage))
    }
    return lift
  }
 }
-// The imported neck is a three-ring tube skinned entirely to Head.
-// Keep its last ring with the skull and place the first two in shell space.
+// The neck base is bound to Body. Only the middle and tip follow Head.
 function prepareTurtle(meshes,head){
  const pivot=head.bone.getWorldPosition(new T.Vector3())
  const rim=[],neck=[]
@@ -183,25 +190,29 @@ function prepareTurtle(meshes,head){
      }else if(z<.6||Math.abs(z+.414*(y-.457)-.797)<.003){
        // The middle ring lies in a tilted plane in the bind pose.
        const base=z<.6
-       neck.push({pos,i,x:x*.82,y:(y-(base ? .362 : .457))*.8,z:base ? .55 : .97})
+       neck.push({pos,i,base,x:x*(base ? .62 : .78),y:(y-(base ? .362 : .457))*(base ? .38 : .62)})
      }
    }
  }
  return (p,r,close,t)=>{
    const open=1-close
-   const size=.9-.38*r-.29*close
+   const size=.9-.48*r-.19*close
    const cy=.63+.30*p-.17*r+.012*Math.sin(t*2)
-   const cz=1.37+.31*p-.39*r-.56*close
+   const cz=1.37+.31*p-.28*r-.67*close
    move('Head',0,cy-pivot.y-size*(.63-pivot.y),cz-pivot.z-size*(1.13-pivot.z),size)
    for(const {pos,i,y,lift} of rim){
      pos.setY(i,y+lift*open)
      pos.needsUpdate=true
    }
-   // Undo the head transform so rendering and ray tests use the same bend.
+   // Only the middle ring needs to undo the head transform.
    const radius=Math.min(1,size*1.45)*open
-   for(const {pos,i,x,y,z} of neck){
-     pos.setXYZ(i,x*radius/size,.63+(.46+y*radius-cy)/size,
-       1.13+(Math.min(z,cz-.04)-cz)/size)
+   // Keep the underside clear of the plastron. Tilt the bend beyond the lip.
+   for(const {pos,i,base,x,y} of neck){
+     const height=base ? .49 : .52+.055*p-.02*r
+     const depth=base ? .66 : 1.04+.12*p-y*(.06+.1*p)
+     if(base)pos.setXYZ(i,x*radius,height+y*radius,depth)
+     else pos.setXYZ(i,x*radius/size,.63+(height+y*radius-cy)/size,
+       1.13+(Math.min(depth,cz-.04)-cz)/size)
      pos.needsUpdate=true
    }
  }
@@ -216,7 +227,9 @@ function draw(index,p,r,angry,t,matrix,rage=0,laughAge=-1,wu,attackAge=-1){
  canvas.hidden=!current
  if(!current)return
  const {root,bones,meshes,config}=current
- current.arch?.(rage)
+ // A safe window permits contact. Only earned affection softens Wu's face and back.
+ if(index===8&&p<=0)angry=true
+ const lift=current.arch?.(rage)
  const isTurtle=index===3
  for(const pet of pets.values())pet.root.visible=pet===current
  const w=600*matrix.a,h=400*matrix.d
@@ -239,7 +252,14 @@ function draw(index,p,r,angry,t,matrix,rage=0,laughAge=-1,wu,attackAge=-1){
     head.bone.rotateZ((.025+.13*p)*Math.sin(t*2.5))
    }
    const tail=bones['Tail.01']
-   if(tail){
+   if(index===1){
+     const lift=(p+T.MathUtils.smoothstep(p,0,1))*.5
+     for(const joint of [tail,bones['Tail.02'],bones['Tail.03']]){
+       joint.bone.quaternion.slerpQuaternions(joint.lowered,joint.rotation,lift)
+     }
+     const swayAxis=new T.Vector3(0,1,0).applyQuaternion(tail.inverse)
+     tail.bone.rotateOnWorldAxis(swayAxis,.11*lift*Math.sin(t*3))
+   }else if(tail){
      tail.bone.quaternion.copy(tail.rotation)
      tail.bone.rotateZ((.09+.16*p)*Math.sin(t*3))
    }
@@ -253,9 +273,19 @@ function draw(index,p,r,angry,t,matrix,rage=0,laughAge=-1,wu,attackAge=-1){
      const {base,inverse}=bones[key]
      const pos=base.clone().applyQuaternion(inverse.clone().invert())
      move(key,-pos.x*tuck,.18*tuck,-pos.z*tuck,1-.84*tuck)
+     // Sweep the far forefoot back so it stays clear of the raised chin.
+     if(key==='ForeFlipper.R'){
+       const {bone,rotation}=bones[key]
+       const axis=new T.Vector3(0,1,0).applyQuaternion(inverse)
+       bone.quaternion.copy(rotation).premultiply(new T.Quaternion().setFromAxisAngle(axis,-1.08*(1-tuck)))
+     }
    }
  }
+ const chewing=index===8&&wu?.phase==='chew'
+ const bite=chewing ? .5-.5*Math.cos((t-wu.since/1000)*Math.PI*5):0
  if(index===8){
+   head.bone.position.copy(head.base)
+   head.bone.position.y-=.055*bite
    const age=t*1000-wu?.since
    const attack=wu?.phase==='hiss'
    const raise=attack?T.MathUtils.smoothstep(age,0,150)*(1-T.MathUtils.smoothstep(age,155,310)):0
@@ -281,8 +311,10 @@ function draw(index,p,r,angry,t,matrix,rage=0,laughAge=-1,wu,attackAge=-1){
      weights[keys.HandsUp]=open
    }
    if(keys.Angry===undefined)continue
-   weights[keys.Angry]=angry?1:0
-   weights[keys.Happy]=angry||index===9?0:Math.min(1,p*1.6)
+   const opening=chewing&&mesh.material.name.includes('Cocoa')?bite:0
+   if(index===8)weights[keys.Surprise]=opening
+   weights[keys.Angry]=angry?1-opening:0
+   weights[keys.Happy]=angry||index===9?0:Math.min(1,p*1.6)*(1-opening)
    weights[keys.Blink]=angry||laughAge>=0?0:blink*(1-weights[keys.Happy])
  }
  renderer.render(scene,camera)
@@ -296,7 +328,19 @@ function draw(index,p,r,angry,t,matrix,rage=0,laughAge=-1,wu,attackAge=-1){
  }
  pos.project(camera)
  const target={impact,x:300+300*pos.x,y:200-200*pos.y,rx:config.radius[0],ry:config.radius[1]}
- if(index===8)current.headTarget=target
+ if(index===7){
+   target.arms=[-1,1].map(side=>{
+     const arm=new T.Vector3(side*1.47,2.62,.6).applyMatrix4(root.matrixWorld).project(camera)
+     return {x:300+300*arm.x,y:200-200*arm.y,rx:28,ry:37,angle:-side*24}
+   })
+ }
+ if(index===8){
+   // The curled tail bone starts low. Follow the dorsal coat above the hips.
+   const x=1.64
+   const spine=new T.Vector3(x,1.85+backCurve(x)*lift,.18).applyMatrix4(root.matrixWorld).project(camera)
+   target.spine={x:300+300*spine.x,y:200-200*spine.y,rx:36,ry:21,angle:12+16*rage}
+   current.wuTarget=target
+ }
  return target
 }
 function hit(x,y){
@@ -309,10 +353,16 @@ function hit(x,y){
  const {index}=current.config
  if(index===5)sign=/Head|Ear/.test(part)?1:/Foot|Tail/.test(part)?-1:0
  else if(index===6)sign=/Head|Ear|Body/.test(part)?1:/Tail|Foreleg|Haunch/.test(part)?-1:0
- else if(index===7)sign=/Body|Arm/.test(part)?1:/Head|Horn|Ear|Hand/.test(part)?-1:0
+ else if(index===7){
+   // The elbow cap shares a mesh with the forearm. The high mane belongs to Body.
+   const upper=part.startsWith('Arm.')||part.startsWith('Forearm.')&&local.y>=1.58
+   const chest=part==='Body'&&local.y<2.88&&local.z>-.3
+   sign=upper||chest?1:/Head|Horn|Ear|Hand/.test(part)?-1:0
+ }
  else if(index===8){
-   const base=(part==='Body'||part==='Tail')&&Math.hypot(local.x-2.07,local.y-1.31)<.39
-   const hint=current.headTarget
+   const hint=current.wuTarget
+   const s=hint.spine,a=s.angle*Math.PI/180,dx=x-s.x,dy=y-s.y
+   const base=part==='Body'&&((dx*Math.cos(a)+dy*Math.sin(a))/s.rx)**2+((dy*Math.cos(a)-dx*Math.sin(a))/s.ry)**2<=1
    const inHead=((x-hint.x)/hint.rx)**2+((y-hint.y)/hint.ry)**2<=1
    sign=part==='Head'||part.startsWith('Ear.')||inHead||base?1:-1
  }

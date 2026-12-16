@@ -26,7 +26,7 @@ export function readClip(bytes,context){
  return buffer
 }
 
-export function playClip(bytes,context,volume=1,offset=0){
+export function playClip(bytes,context,volume=1,offset=0,loop=false){
  silence()
  const buffer=readClip(bytes,context)
  if(context){
@@ -35,7 +35,8 @@ export function playClip(bytes,context,volume=1,offset=0){
    gain.gain.value=volume
    source.connect(gain).connect(context.destination)
    source.onended=()=>{if(voice?.source===source)voice=null}
-   source.start(0,offset)
+   source.loop=loop
+   source.start(0,loop?offset%buffer.duration:offset)
    voice={source,gain}
  }
  return buffer.duration*1000
