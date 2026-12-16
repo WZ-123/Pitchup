@@ -4,7 +4,7 @@ const b=await chromium.launch({headless:true,args:['--mute-audio','--enable-unsa
 try{
 for(const mobile of [false,true]){
 if(process.env.QA_DEVICE&&process.env.QA_DEVICE!==(mobile?'touch':'mouse'))continue
-const page=await b.newPage({viewport:mobile?{width:390,height:844}:{width:1100,height:700},hasTouch:mobile})
+const page=await b.newPage({locale:'zh-CN',viewport:mobile?{width:390,height:844}:{width:1100,height:700},hasTouch:mobile})
 const errors=[];page.on('pageerror',e=>errors.push(e))
 await page.goto(process.env.QA_URL||'http://127.0.0.1:5173/dist/')
 await page.waitForFunction(()=>animals.length===10)

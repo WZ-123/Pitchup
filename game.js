@@ -52,10 +52,34 @@ function raven(p,t){
  b+=rotate(-p*24,282,198,faces('343755 249,193 293,150 373,171 468,269 329,265 278,243|555d86 249,193 293,150 373,171 318,193|414666 249,193 318,193 373,171 354,220 278,243|20243e 278,243 354,220 468,269 329,265|262a49 373,171 468,269 354,220|62688d 318,193 373,171 354,220'))
  return b+rotate(11*p+Math.sin(t*2)*2,213,170,faces('282944 107,127 133,85 195,65 247,85 275,145 248,207 192,235 133,191|51577b 107,127 133,85 195,65 247,85 173,103|3e4569 173,103 247,85 275,145 234,177|191d32 107,127 173,103 234,177 192,235 133,191|16172a 128,119 66,135 31,171 117,186 162,155|555874 128,119 66,135 31,171 118,146 162,155|363956 31,171 162,155 117,180')+dot(172,129,14,'a3cde0')+eye(172,129,p))
 }
+function eelSpine(u,t){return 314-59*u+34*Math.sin(u*4)+9*u*Math.sin(t*2)}
+function eelHeight(p){return 164+103*p-92*shy}
+// Share the drawing's spine with the hit area and hint. Allow a finger margin on both sides.
+function eelBounds(y,{x,y:cy,rx,ry,pose}){
+ const dy=(y-cy)/ry
+ const half=rx*Math.sqrt(Math.max(0,1-dy*dy))
+ let left=half?x-half:Infinity,right=half?x+half:-Infinity
+ const u=(347-y)/pose.h
+ if(u>=0&&u<=1){
+   const center=eelSpine(u,pose.t)
+   left=Math.min(left,center-48)
+   right=Math.max(right,center+48)
+ }
+ return [left,right]
+}
+function eelArea(shape,visible){
+ const style=visible?'stroke="white" stroke-width="4" stroke-dasharray="8 6" fill="#ffffff40"':'fill="transparent"'
+ const left=[],right=[]
+ for(let y=shape.y-shape.ry+1;y<=347;y+=3){
+   const [a,b]=eelBounds(y,shape)
+   if(a<=b){left.push([a,y]);right.push([b,y])}
+ }
+ return `<polygon points="${left.concat(right.reverse()).join(' ')}" ${style}/>`
+}
 function eel(p,t){
- let b='',spots='',x=314,y=347,h=164+103*p-92*shy
+ let b='',spots='',x=314,y=347,h=eelHeight(p)
  for(let i=1;i<=22;i++){
- let u=i/22,a=314-59*u+34*Math.sin(u*4)+9*u*Math.sin(t*2),v=347-h*u
+ let u=i/22,a=eelSpine(u,t),v=347-h*u
  b+=poly('fff3ce',`${x-32},${y} ${x+32},${y} ${a+32},${v} ${a-32},${v}`)+poly('e2bb8b',`${x+6},${y} ${x+32},${y} ${a+32},${v} ${a+8},${v}`)
  if(i%3===0)spots+=dot(a-9,v,6,'593e39')+dot(a+18,v,4,'593e39')
  x=a;y=v
@@ -67,7 +91,7 @@ const animals=[
  ['小猫',mammal,'30 28 235 235',357,185,86,43],
  ['渡鸦',raven,'23 26 257 257',326,210,74,43],
  ['黄缘闭壳龟',turtle,'34 121 166 166',130,208,55,42],
- ['花园鳗',eel,'136 99 140 140',202,147,45,29]
+ ['花园鳗',eel,'136 99 140 140',202,147,82,60]
 ]
 const hand=$('#hand'), retry=$('#retry')
 const scores=animals.map(()=>0), anger=animals.map(()=>0)
@@ -89,18 +113,18 @@ const lost=()=>index===8?wu.lost:anger[index]===1
 const finished=()=>scores[index]===1||lost()
 let angry=false, irritatedUntil=0, withdrawal=0
 let eelStart=null, restUntil=0, lastTick=0, shy=0
-let eelHeadSince=null, eelCredit=0
+let eelContactSince=null, eelCredit=0
 const restTime=1500
-// Bank head contact until release so holding too long cannot finish the level.
-function trackEelHead(now,inside){
- if(eelHeadSince!==null)eelCredit+=Math.max(0,now-eelHeadSince)
- eelHeadSince=inside?now:null
+// Bank contact until release so holding too long cannot finish the level.
+function trackEelContact(now,inside){
+ if(eelContactSince!==null)eelCredit+=Math.max(0,now-eelContactSince)
+ eelContactSince=inside?now:null
 }
 function endEelContact(end,completed){
  if(eelStart===null)return
  tickEel(end)
  if(completed&&!finished()&&end-eelStart<=1000){
-   trackEelHead(end,false)
+   trackEelContact(end,false)
    if(eelCredit>0){
      adjust(eelCredit,end)
      update()
@@ -119,7 +143,7 @@ function playPetMusic(){
 }
 function releaseEel(now){
  if(eelStart!==null)restUntil=now+restTime
- eelStart=eelHeadSince=null
+ eelStart=eelContactSince=null
  eelCredit=0
 }
 // Keep the original penalties for disliked parts and eel overtime.
@@ -162,22 +186,23 @@ const stage=$('#actor'),panel=$('#panel'),action=$('#action'),hint=$('#hint span
 const nav=document.createElement('nav')
 nav.className='gridlist'
 const svg=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
+const tr=i18n.t
 const levels=[
- ['小狗','DOG','随意滑动，摸摸我！',1,'lime',0],
- ['小花猫','KITTEN','摸摸头、背和尾巴！',1,'blue',1],
- ['渡鸦','RAVEN','摸摸我的翅膀！',2,'blue',4],
- ['小乌龟','TURTLE','摸摸头和脖子！',2,'lime',2],
- ['花园鳗','EEL','摸头一秒内松手！',3,'blue',0],
- ['小老鼠','MOUSE','摸摸头和耳朵！',1,'lime',0],
- ['小老虎','TIGER','摸摸头和身体！',2,'lime',4],
- ['金狮子','RAJANG','摸摸胸口和上臂！',3,'blue',5],
- ['老吴','Nooooo','吧唧时轻摸头或尾巴根！',2,'blue',3],
- ['大魔王','BOSS','揉揉肚子，逗我笑！',3,'lime',6]
+ ['dog','DOG',1,'lime',0],
+ ['kitten','KITTEN',1,'blue',1],
+ ['raven','RAVEN',2,'blue',4],
+ ['turtle','TURTLE',2,'lime',2],
+ ['eel','EEL',3,'blue',0],
+ ['mouse','MOUSE',1,'lime',0],
+ ['tiger','TIGER',2,'lime',4],
+ ['rajang','RAJANG',3,'blue',5],
+ ['wu','Nooooo',2,'blue',3],
+ ['boss','BOSS',3,'lime',6]
 ]
 let playing=false,sound=true,context,note=0
 function audioIcon(){
  $('#audio').innerHTML=svg(sound?'sound':'mute')
- $('#audio').setAttribute('aria-label',sound?'关闭音效':'开启音效')
+ $('#audio').setAttribute('aria-label',tr(sound?'mute':'unmute'))
 }
 function unlock(){
  if(!sound)return
@@ -198,7 +223,6 @@ $('#audio').onclick=()=>{
  else if(age>=0&&age<12)window.pet3D.playLaugh(context,age)
 }
 const keys=['C4','D4','E4','F4','G4','A4','B4','C5']
-audioIcon()
 $('#progress').innerHTML='<i></i>'.repeat(20)
 function select(i){
  window.petSounds.stop()
@@ -211,22 +235,65 @@ function select(i){
  shy=irritatedUntil=showUntil=finish=0
  pointer=null;progress=scores[index];playing=false
  note=Math.floor(progress*7)
- const [name,label,tip,diff,bg,id]=levels[index]
- $('#stage').dataset.id=id
- $('#app').style.setProperty('--bg','var(--'+bg+')')
- $('h1').textContent=name
- $('#latin').textContent=label
- $('#number').textContent=String(index+1).padStart(2,'0')
- $('.level b').textContent='/ '+String(animals.length).padStart(2,'0')
- $('.difficulty span').textContent=['','简单','进阶','困难'][diff]
- document.querySelectorAll('.difficulty i').forEach((el,j)=>el.className=j<diff?'':'empty')
- $('#stage').setAttribute('aria-label',name+'。'+tip)
+ refreshLevel()
  if(index===8&&!finished()){
    unlock()
    wu.enter(performance.now())
  }
  update();resize();render(performance.now())
 }
+const levelName=i=>tr(levels[i][0])
+const levelTip=()=>tr(levels[index][0]+'Tip')
+function refreshLevel(){
+ const [key,label,diff,bg,id]=levels[index]
+ const name=tr(key)
+ $('#stage').dataset.id=id
+ $('#app').style.setProperty('--bg','var(--'+bg+')')
+ $('h1').textContent=name
+ $('#latin').textContent=label
+ $('#number').textContent=String(index+1).padStart(2,'0')
+ $('.level b').textContent='/ '+String(animals.length).padStart(2,'0')
+ $('.difficulty span').textContent=tr(['','easy','medium','hard'][diff])
+ document.querySelectorAll('.difficulty i').forEach((el,j)=>el.className=j<diff?'':'empty')
+ $('#stage').setAttribute('aria-label',name+' '+levelTip())
+}
+function refreshLanguage(){
+ document.title=tr('title')
+ for(const id of ['language','roster','prev','next','dismiss'])$('#'+id).setAttribute('aria-label',tr(id))
+ $('#language').title=tr('language')
+ $('#progress').setAttribute('aria-label',tr('affection'))
+ retry.textContent=tr('retry')
+ audioIcon()
+ Array.from(nav.children).forEach((btn,i)=>labelButton(btn,i))
+ refreshLevel()
+ update()
+ if(panel.open)refreshPanel()
+}
+function languages(){
+ const list=document.createElement('div')
+ list.className='languages'
+ for(const [code,name] of i18n.options()){
+   const btn=document.createElement('button')
+   btn.value=code
+   if(code!=='auto')btn.lang=code
+   btn.textContent=name
+   btn.setAttribute('aria-pressed',String(code===i18n.preference))
+   btn.onclick=()=>{
+     panel.close()
+     i18n.choose(code)
+     refreshLanguage()
+   }
+   list.append(btn)
+ }
+ showPanel(tr('language'),list,languages)
+}
+$('#language').onclick=languages
+window.addEventListener('languagechange',()=>{
+ if(i18n.preference==='auto'){
+   i18n.resolve()
+   refreshLanguage()
+ }
+})
 function update(){
  const p=scores[index],bad=anger[index],done=p===1
  const count=index===8?wu.marks:0
@@ -239,11 +306,11 @@ function update(){
  hand.dataset.marks=count
  $('#wounds').hidden=!count
  $('#wounds').dataset.marks=count
- $('#wounds').setAttribute('aria-label','抓伤 '+count+' / 3')
+ $('#wounds').setAttribute('aria-label',tr('scratches')+' '+count+' / 3')
  const n=Math.floor((bad||p)*100)
  $('#score').value=n
- const angerLabel=index===8?'怒气值':'不悦值'
- $('.caption label').textContent=bad?angerLabel:'好感度'
+ const angerLabel=tr(index===8?'rage':'irritation')
+ $('.caption label').textContent=bad?angerLabel:tr('affection')
  $('#anger').setAttribute('aria-label',angerLabel)
  $('#anger').hidden=!bad
  $('#anger').setAttribute('aria-valuenow',Math.round(bad*100))
@@ -254,31 +321,34 @@ function update(){
  action.hidden=!retry.hidden
  note=Math.floor(p*7)
  if(finished())playing=false
- hint.textContent=done?'满分！再摸摸我？':lost()?'再试一次':levels[index][2]
+ hint.textContent=done?tr('perfect'):lost()?tr('retry'):levelTip()
  if(index===8&&!finished()){
    if(wu.phase!=='chew')showUntil=0
-   const cue={intro:'等它叫完再摸！',growl:'呜呜…别碰我！',hiss:'哈！'}
-   hint.textContent=cue[wu.phase]||levels[index][2]
+   hint.textContent=['intro','growl','hiss'].includes(wu.phase)?tr(wu.phase):levelTip()
    $('#hint').dataset.alert=String(wu.phase==='growl')
  }else $('#hint').dataset.alert='false'
  action.className=playing?'playing':''
- const text=done?(index===animals.length-1?'查看成绩':'挑战下一关'):p||bad!==initialAnger[index]?'继续挑战':'开始挑战'
+ const text=tr(done?(index===animals.length-1?'results':'advance'):p||bad!==initialAnger[index]?'resume':'start')
  const content=playing?'<strong>'+keys[note]+'</strong>'+keys.map((_,i)=>'<i style="--h:'+(7+i*3)+'px" class="'+(i<=note?'on':'')+'"></i>').join(''):text
  const markup=svg(playing?'note':done?'check':'wave')+'<span>'+content+'</span>'+svg(playing?'pause':'arrow')
  if(action.dataset.state!==content){
    action.innerHTML=markup
    action.dataset.state=content
-   action.setAttribute('aria-label',playing?'暂停挑战，当前音高 '+keys[note]:text)
  }
+ action.setAttribute('aria-label',playing?tr('pitch')+' '+keys[note]:text)
 }
-function addButton(name,content,i){
+function labelButton(btn,i){
+ btn.setAttribute('aria-label',levelName(i))
+ btn.querySelector('span').textContent=levelName(i)
+}
+function addButton(content,i){
  const btn=document.createElement('button')
- btn.setAttribute('aria-label',name)
- btn.innerHTML=content+'<small>'+String(i+1).padStart(2,'0')+'</small>'+levels[i][0]+'<b></b>'
+ btn.innerHTML=content+'<small>'+String(i+1).padStart(2,'0')+'</small><span></span><b></b>'
+ labelButton(btn,i)
  btn.onclick=()=>{panel.close();select(i)}
  nav.append(btn)
 }
-animals.forEach(([name,draw,box],i)=>addButton(name,`<svg viewBox="0 0 600 360">${draw(0,0)}</svg>`,i))
+animals.forEach(([,draw],i)=>addButton(`<svg viewBox="0 0 600 360">${draw(0,0)}</svg>`,i))
 window.addEventListener('petsready',({detail})=>{
  for(const {index:i,name,portrait,rage=0} of detail){
    if(i<animals.length){
@@ -288,7 +358,7 @@ window.addEventListener('petsready',({detail})=>{
      nav.children[i].firstElementChild.replaceWith(img)
      continue
    }
-   addButton(name,`<img src="${portrait}" alt="" draggable="false">`,animals.length)
+   addButton(`<img src="${portrait}" alt="" draggable="false">`,animals.length)
    animals.push([name])
    scores.push(0)
    initialAnger.push(rage)
@@ -298,15 +368,19 @@ window.addEventListener('petsready',({detail})=>{
  resize()
  render(performance.now())
 },{once:true})
-function showPanel(title,body){
- window.petSounds.stop()
- if(index===8)wu.pause(performance.now())
- pointer=null;hideHand();releaseEel(performance.now())
+let refreshPanel
+function showPanel(title,body,redraw){
+ refreshPanel=redraw
+ if(!panel.open){
+   window.petSounds.stop()
+   if(index===8)wu.pause(performance.now())
+   pointer=null;hideHand();releaseEel(performance.now())
+ }
  $('h2').textContent=title
  $('#content').replaceChildren()
  if(typeof body==='string')$('#content').innerHTML=body
  else $('#content').append(body)
- panel.showModal()
+ if(!panel.open)panel.showModal()
  panel.scrollTop=0
 }
 function roster(summary=false){
@@ -317,7 +391,7 @@ function roster(summary=false){
    btn.style.setProperty('--pct',n+'%')
    btn.querySelector('b').innerHTML='<i></i>'+n+'%'
  })
- showPanel((summary?'挑战成绩':'动物图鉴')+'  '+scores.filter(v=>v===1).length+'/'+animals.length,nav)
+ showPanel(tr(summary?'summary':'roster')+'  '+scores.filter(v=>v===1).length+'/'+animals.length,nav,()=>roster(summary))
 }
 function reset(){
  if(index===1)window.petSounds.resetCombo()
@@ -329,12 +403,12 @@ function reset(){
  select(index)
 }
 function pause(){
- showPanel('暂停挑战','<p>'+levels[index][2]+'</p><button class="big" id="resume">继续挑战</button><button class="secondary" id="reset">重新开始本关</button>')
+ showPanel(tr('paused'),`<p>${levelTip()}</p><button class="big" id="resume">${tr('resume')}</button><button class="secondary" id="reset">${tr('reset')}</button>`,pause)
  $('#resume').onclick=()=>panel.close()
  $('#reset').onclick=reset
 }
 function replay(){
- showPanel('本关已完成','<p>好感度已满。重新挑战会清空本关的分数。</p><button class="big" id="reset">再玩一次</button><button class="secondary" id="back">保留成绩</button>')
+ showPanel(tr('completed'),`<p>${tr('warning')}</p><button class="big" id="reset">${tr('replay')}</button><button class="secondary" id="back">${tr('keep')}</button>`,replay)
  $('#reset').onclick=reset
  $('#back').onclick=()=>panel.close()
 }
@@ -380,7 +454,10 @@ function target(t){
  if(modelTarget)return modelTarget
  let [,,,x,y,rx,ry]=animals[index]
  if(index===3){x+=116*withdrawal-47*progress;y+=84*withdrawal-109*progress}
- if(index===4){x+=9*Math.sin(t*2);y+=shy*92-103*progress}
+ if(index===4){
+   const h=eelHeight(progress)
+   return {x:eelSpine(1,t)-22,y:347-h-21,rx,ry,pose:{h,t}}
+ }
  return {x,y,rx,ry}
 }
 function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(pet.getScreenCTM().inverse())}
@@ -405,8 +482,7 @@ pet.onpointerdown=e=>{
  if(index===4&&!finished()&&e.target.closest('#animal')){
    contactEel(e.timeStamp)
    if(sound)playPetMusic()
-   const {x,y,rx,ry}=target(performance.now()/1000)
-   if(eelStart!==null)trackEelHead(e.timeStamp,((last.x-x)/rx)**2+((last.y-y)/ry)**2<=1)
+   if(eelStart!==null)trackEelContact(e.timeStamp,true)
  }
  pet.setPointerCapture(pointer)
  moveHand(e)
@@ -427,7 +503,6 @@ window.addEventListener('blur',()=>{window.petSounds.stop();if(index===8)wu.paus
 function preference(hit,px,py,inside){
  if(index===0)return 1
  if(index===2)return inside?1:0
- if(index===4)return inside?1:-1
  const part=hit.closest('[data-part]')?.dataset.part
  if(part)return part==='like'?1:-1
  if(index===3)return 0
@@ -462,20 +537,20 @@ pet.onpointermove=e=>{
    }
    const hit=document.elementFromPoint(matrix.a*px+matrix.e,matrix.d*py+matrix.f)
    if(!hit?.closest('#animal'))continue
-   const inside=((px-x)/rx)**2+((py-y)/ry)**2<=1
-   const sign=preference(hit,px,py,inside)
-   if(!sign)continue
    if(index===4){
      contactEel(e.timeStamp)
      if(eelStart===null||e.timeStamp-eelStart>=1000)break
-     if(inside)continue
+     continue
    }
+   const inside=((px-x)/rx)**2+((py-y)/ry)**2<=1
+   const sign=preference(hit,px,py,inside)
+   if(!sign)continue
    strokeSign=sign
    adjust(sign>0?gain:penalty,now)
  }
  if(index===4&&eelStart!==null){
    if(document.elementFromPoint(e.clientX,e.clientY)?.closest('#animal')){
-     trackEelHead(e.timeStamp,((q.x-x)/rx)**2+((q.y-y)/ry)**2<=1)
+     trackEelContact(e.timeStamp,true)
    }else{
      endEelContact(e.timeStamp,true)
    }
@@ -509,7 +584,11 @@ function render(ms){
  modelTarget=window.pet3D?.draw(index,progress,withdrawal,angry,t,matrix,anger[index],laughAge(ms),wu,attackAge(ms))
  let {x,y,rx,ry}=target(t)
  let b=modelTarget?'':dot(308,341,index===4?121:206,'54723638',19)
- if(!modelTarget)b+='<g id="animal">'+animals[index][1](progress,t)+'</g>'
+ if(!modelTarget){
+   b+='<g id="animal">'+animals[index][1](progress,t)
+   if(index===4)b+=eelArea(target(t),ms<showUntil&&!resting)
+   b+='</g>'
+ }
  b+='<g class="effect">'
  if(holding||resting){
    const fraction=resting?1-(restUntil-ms)/restTime:Math.min(1,(ms-eelStart)/1000)
@@ -534,7 +613,7 @@ function render(ms){
    const mark='M-14 -5Q-5 -5 -5 -14M5 -14Q5 -5 14 -5M14 5Q5 5 5 14M-5 14Q-5 5 -14 5'
    b+=move(ax,ay+3*Math.sin(t*8),line(mark,'fff8e4',10)+line(mark,'ec4a28',6))
  }
- if(ms<showUntil&&!resting)b+=`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" stroke="white" stroke-width="4" stroke-dasharray="8 6" fill="#ffffff40"/>`
+ if(index!==4&&ms<showUntil&&!resting)b+=`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" stroke="white" stroke-width="4" stroke-dasharray="8 6" fill="#ffffff40"/>`
  if(index===8&&ms<showUntil)b+='<ellipse cx="490" cy="200" rx="33" ry="29" stroke="white" stroke-width="4" stroke-dasharray="8 6" fill="#ffffff40"/>'
  if(index===8&&wu.phase==='hiss'){
    const u=(ms-wu.since-150)/300
@@ -552,4 +631,4 @@ function frame(ms){
  render(ms)
  requestAnimationFrame(frame)
 }
-select(0);requestAnimationFrame(frame)
+refreshLanguage();select(0);requestAnimationFrame(frame)

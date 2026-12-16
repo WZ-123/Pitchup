@@ -1,6 +1,6 @@
 const fs=require('fs')
 const js=fs.readFileSync('game.js','utf8')
-new Function(js)
+new Function(fs.readFileSync('i18n.js','utf8')+'\n'+js)
 require('esbuild').buildSync({
  entryPoints:['models.js'],bundle:true,minify:true,loader:{'.glb':'binary','.wav':'binary'},
  outfile:'models.bundle.js',banner:{js:'/*! '+fs.readFileSync('node_modules/three/LICENSE','utf8')+' */'}
@@ -11,5 +11,5 @@ const tracks=Array.from({length:15},(_,i)=>{
  const file='Sound_track/Maracas Cobra/maracas Cobra '+String(i+1).padStart(2,'0')+'.wav'
  return 'data:audio/wav;base64,'+fs.readFileSync(file,'base64')
 })
-fs.writeFileSync('dist/index.html',html.replace(/<script src="(models.bundle|game).js"><\/script>/g,
+fs.writeFileSync('dist/index.html',html.replace(/<script src="(models\.bundle|i18n|game)\.js"><\/script>/g,
  (_,name)=>'<script>'+(name==='game'?'window.embeddedCobraTracks='+JSON.stringify(tracks)+';':'')+fs.readFileSync(name+'.js','utf8')+'</script>'))

@@ -49,7 +49,7 @@ async function check(engine) {
         }
         if(pet.bottom>=box('#hint').top || pet.top<=stage.top ||
            pet.left<stage.left || pet.right>stage.right) problems.push('animal outside play area')
-        if(box('.brand').right>box('#audio').left||box('#action').bottom>innerHeight||
+        if(box('.brand').right>box('#language').left||box('#action').bottom>innerHeight||
           box('#next').right>innerWidth)problems.push('controls overlap or outside viewport')
         return problems
       })
