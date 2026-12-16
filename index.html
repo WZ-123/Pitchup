@@ -8,9 +8,9 @@ svg{display:block;width:100%;height:100%;overflow:visible}
 #pet{cursor:none}
 header,.meters,#pet .effect{pointer-events:none}
 header button{pointer-events:auto}
-#hand{position:fixed;left:0;top:0;width:57px;height:67px;pointer-events:none;filter:drop-shadow(1px 3px 2px #38240e44);z-index:3}
-#hand svg{transform-origin:10px 6px;transition:transform .09s}
-#hand.pressing svg{transform:scale(.88) rotate(-9deg)}
+#hand{position:fixed;left:0;top:0;width:76px;height:84px;pointer-events:none;filter:drop-shadow(1px 3px 2px #38240e44);z-index:3}
+#hand svg{transform-origin:38px 38px;transition:transform .09s}
+#hand.pressing svg{transform:scale(.94) rotate(-12deg)}
 [hidden]{display:none!important}
 #retry{position:absolute;left:50%;top:77%;transform:translate(-50%,-50%);width:auto;aspect-ratio:auto;color:white;background:#cd482c;border:3px solid #fff6df;border-radius:32px;padding:8px 24px;font:bold 17px system-ui;white-space:nowrap}
 #retry:hover{background:#ad3924}
@@ -47,7 +47,7 @@ nav [aria-pressed=true]{transform:translateY(-9%);background:#ffde81;outline:4px
 <button id="reset" aria-label="重新开始当前动物"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8.3 8.3 0 1 1 2 8M4 4v6h6"/></svg></button>
 <button id="hint" aria-label="显示喜欢被摸的位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8.8 9a3.3 3.3 0 1 1 5 2.8Q12 13 12 14M12 17.5v.1"/></svg></button></header>
 <div class="meters"><div class="gauge" id="meter" role="progressbar" aria-label="抚摸进度"><svg viewBox="0 0 50 50"><path fill="#ff6664" stroke="#fffdf2" stroke-width="4" stroke-linejoin="round" d="M25 45L6 26C-6 9 14 -2 25 11C36 -2 56 9 44 26Z"/><path stroke="white" stroke-linecap="round" stroke-width="4" d="M11 18Q11 14 15 13"/></svg><div class="track"><div id="fill"></div></div></div>
-<div class="gauge" id="anger" role="progressbar" aria-label="愤怒值">
+<div class="gauge" hidden id="anger" role="progressbar" aria-label="不悦值">
 <svg viewBox="0 0 50 50"><path d="M13 5H37L47 17V33L35 46H15L3 33V17Z" fill="#ff9a36" stroke="#fffdf2" stroke-width="4" stroke-linejoin="round"/>
 <path fill="#f36a29" d="M5 24L25 30 45 24V32L34 44H16L5 32Z"/>
 <path d="M12 17L21 22M38 17L29 22M19 34Q25 27 31 34" fill="none" stroke="#6c2a27" stroke-width="3.7" stroke-linecap="round"/>
@@ -55,10 +55,10 @@ nav [aria-pressed=true]{transform:translateY(-9%);background:#ffde81;outline:4px
 <div class="track"><div id="rage"></div></div></div></div>
 <button hidden id="retry">再试一次</button>
 <nav></nav>
-<div hidden id="hand" aria-hidden="true"><svg viewBox="0 0 57 67">
-<path d="M19 33L5 10 6 5 11 3 16 6 25 19 28 14 34 14 38 18 44 18 48 23 52 25 55 39 51 49 54 55 31 65 27 58 14 53 2 38 3 33 8 31 19 39Z" fill="#fff6da" stroke="#673e33" stroke-width="2.4" stroke-linejoin="round"/>
-<path fill="#ffdaaa" d="M6 9L14 8 26 24 20 33ZM4 37L20 45 33 57 15 52ZM20 34L37 25 50 41 32 55Z"/>
-<path fill="#f4ba89" d="M37 25L51 28 54 39 49 48 32 55 50 41Z"/>
-<path d="M25 19L30 27M38 18L41 24M47 23L49 27" stroke="#92573f" stroke-width="2.3" stroke-linecap="round"/>
-<path d="M26 56L51 45 55 56 31 66Z" fill="#4db7af" stroke="#34595a" stroke-width="2.4" stroke-linejoin="round"/>
-<path d="M30 57L45 50 34 62Z" fill="#95e3cd"/></svg></div></main><script src="game.js"></script></html>
+<div hidden id="hand" aria-hidden="true"><svg viewBox="0 0 76 84">
+<path fill="#ffedc7" stroke="#6b4338" stroke-width="2.2" stroke-linejoin="round" d="M26 70L14 60 1 43 2 38 7 37 19 46 10 17 12 12 17 11 21 15 28 33 25 7 28 3 33 3 36 7 39 31 42 9 46 6 51 8 52 12 50 35 59 19 64 18 68 22 67 27 60 46 59 58 54 68 55 77 28 79Z"/>
+<path fill="#ffd19b" d="M3 43L18 53 29 61 54 66 27 70 15 59ZM12 17L18 19 28 34 20 44ZM27 9L33 13 39 32 31 36ZM43 13L48 17 50 35 41 32ZM60 25L65 26 58 47 52 36Z"/>
+<path fill="#ffdda9" d="M20 44L40 32 53 38 58 50 44 59 28 55Z"/>
+<path fill="#eab07e" d="M28 55L44 59 58 50 57 58 53 67 29 61Z"/>
+<path d="M25 68L56 65 58 80 26 82Z" fill="#4db7af" stroke="#34595a" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M27 70L53 67 29 79Z" fill="#95e3cd"/></svg></div></main><script src="game.js"></script></html>

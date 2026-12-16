@@ -54,7 +54,7 @@ function tail(p,t,dog){
  return rotate(a,413,240,faces('ce602e 398,224 456,235 510,258 550,247 569,254 560,282 510,295 452,279 405,260|f68b39 410,224 466,234 517,259 548,245 558,276 510,285 453,266|ffb04c 410,224 466,234 517,259 469,254|be5328 471,237 485,244 475,276|c4582b 493,248 504,253 498,282|fff3d5 518,258 548,245 565,245 574,258 560,282 529,290|e8cfad 518,258 560,282 529,290'))
 }
 function mammal(p,t,dog){
- let b=tail(p,t,dog)+faces('a54b29 195,232 257,258 230,336 179,336 173,324 190,310|b45a32 326,245 386,245 355,336 300,336 295,325 321,310|f38a37 156,188 217,146 311,166 383,157 434,183 455,239 424,310 425,340 358,340 373,280 264,286 251,338 193,340|ffb24b 211,149 311,166 383,157 434,183 345,207 249,206|ff9e36 250,206 345,207 308,262|d7642c 345,207 434,183 396,230|e77830 396,230 434,183 455,239|c35b2c 396,230 455,239 424,310 402,307|e67730 345,207 396,230 402,307 371,280|fff0ce 157,189 231,209 308,262 371,280 266,295 236,275 194,299|e7c49e 236,275 307,262 371,280 266,295|ffab45 203,235 262,224 271,266 251,330 218,325|e77a32 262,224 271,266 251,330 239,307|fff9e8 210,306 250,312 254,336 244,345 190,345 184,334 191,319|efd6b7 250,312 254,336 244,345 190,345 225,336|fff5da 380,307 424,310 430,338 414,345 355,345 350,333 358,320|e8c9a4 424,310 430,338 414,345 355,345 400,335')
+ let b=part('like',tail(p,t,dog))+faces('a54b29 195,232 257,258 230,336 179,336 173,324 190,310|b45a32 326,245 386,245 355,336 300,336 295,325 321,310|f38a37 156,188 217,146 311,166 383,157 434,183 455,239 424,310 425,340 358,340 373,280 264,286 251,338 193,340|ffb24b 211,149 311,166 383,157 434,183 345,207 249,206|ff9e36 250,206 345,207 308,262|d7642c 345,207 434,183 396,230|e77830 396,230 434,183 455,239|c35b2c 396,230 455,239 424,310 402,307|e67730 345,207 396,230 402,307 371,280|fff0ce 157,189 231,209 308,262 371,280 266,295 236,275 194,299|e7c49e 236,275 307,262 371,280 266,295|ffab45 203,235 262,224 271,266 251,330 218,325|e77a32 262,224 271,266 251,330 239,307|fff9e8 210,306 250,312 254,336 244,345 190,345 184,334 191,319|efd6b7 250,312 254,336 244,345 190,345 225,336|fff5da 380,307 424,310 430,338 414,345 355,345 350,333 358,320|e8c9a4 424,310 430,338 414,345 355,345 400,335')
  if(!dog)b+=faces('cb5c28 285,161 306,165 294,196|bb5229 319,165 344,162 333,199|cb5c28 356,161 375,158 365,188')
  let head=dog?poly('833e28','86,146 73,83 108,70 146,118'):faces('e97632 80,143 84,55 149,98|ffac49 84,55 149,98 112,111|fa9074 92,75 129,104 93,131')
  head+=faces('f89b3a 78,126 111,90 180,78 230,118 241,182 205,222 136,236 87,209 61,174|ffbd57 78,126 111,90 180,78 158,127|ffaa42 158,127 180,78 230,118 241,182|e6762e 158,127 241,182 205,222|ffc65b 78,126 158,127 112,173|fff8e2 61,174 112,160 144,180 201,180 205,222 136,236 87,209|f4d9b6 87,209 139,212 205,222 136,236|fff3db 144,180 210,164 205,222')
@@ -63,15 +63,26 @@ function mammal(p,t,dog){
  if(!dog)head+=line('M87 183q5 12 17 4M87 183q-3 9 -10 5','673a32',2.6)+line('M138 184l49 -6M138 192l47 8M66 183l-31 -6M66 191l-31 7','946040',1.7)
  else head+=line('M70 194q20 12 40 -3','603427',3)
  if(dog)b=b.replaceAll('f38a37','c07640').replaceAll('ffb24b','e99950').replaceAll('ff9e36','d98a49').replaceAll('e67730','bd673a').replaceAll('ffab45','e39452').replaceAll('f68b39','ba6035')
- return b+rotate((dog?12:6)*p+Math.sin(t*1.8)*1.5,192,194,head)
+ return b+rotate((dog?12:6)*p+Math.sin(t*1.8)*1.5,192,194,part('like',head))
 }
+const part=(kind,body)=>`<g data-part="${kind}">${body}</g>`
 function turtle(p,t){
- let b=faces('477447 222,270 285,272 247,332 181,334|477447 360,273 423,266 450,330 388,332|85aa46 408,248 535,271 467,288')
- let y=-109*p+2*Math.sin(t*2),x=-47*p
- b+=poly('92bb50',`247,235 ${154+x},${193+y} ${112+x},${240+y} 192,295 256,289`)+poly('d3db70',`${112+x},${240+y} 192,295 240,287 ${172+x},${248+y}`)
- b+=move(x,y,faces('a4cc56 77,184 118,155 165,163 191,204 171,239 109,252 68,228|c7e96d 77,184 118,155 165,163 140,187|82b248 140,187 165,163 191,204 171,239|e5e589 68,221 123,224 171,239 109,252 68,228')+eye(111,198,p)+dot(80,210,3,'456239')+line('M70 222q28 9 46 -3','51662e',3))
- for(let i of [230,399])b+=move(i,263,faces('88aa49 0,0 52,9 45,60 31,80 -32,80 -39,63 -19,45|649540 0,0 52,9 45,60 11,51|abc957 -19,45 11,51 -39,63|f3dc8c -32,80 -24,64 -15,80|f3dc8c -12,80 -2,65 5,80'))
- return b+faces('714a30 189,246 210,170 270,119 354,107 427,140 475,201 489,263 437,290 292,305 202,280|c6863d 189,246 210,170 251,191 260,250|9b572e 210,170 270,119 301,144 251,191|e5aa4c 270,119 354,107 379,145 301,144|ac622c 354,107 427,140 379,145|cf8937 379,145 427,140 475,201 412,207|aa622e 412,207 475,201 489,263 391,255|d28b39 257,192 304,150 374,151 405,206 382,251 273,249|efa949 257,192 304,150 374,151 332,189|ae632f 257,192 332,189 382,251 273,249|ffdc77 175,242 280,255 497,255 488,274 303,291 187,268|e5a14c 187,268 303,291 488,274 432,299 275,309')
+ // The shell settles towards the ground while the feet slide under its rim.
+ const r=withdrawal, close=Math.max(0,(r-.83)/.17)
+ const sink=36*r, tuck=45*r+44*close
+ const x=-47*p+116*r+25*close, y=-109*p+48*r+2*Math.sin(t*2)
+ const foot=faces('584235 -32,2 31,4 23,51 8,73 -40,73 -45,62 -26,39|856043 -32,2 4,25 -26,39 -45,62|3f3432 4,25 31,4 23,51 8,73|b77d45 -31,45 -10,40 -18,54|ae7448 -39,58 -21,54 -28,65|e6b66b -44,65 -34,63 -49,74|ffcf83 -28,65 -18,63 -33,74|efba70 -12,66 -3,64 -16,74')
+ let limbs=move(218+34*r,260-tuck,foot)+move(434-31*r,259-tuck,foot)
+ limbs+=move(244+33*r,270-tuck,foot)+move(405-23*r,270-tuck,foot)
+ limbs+=move(-73*r,-21*r,faces('6b4331 425,241 506,259 549,283 462,277|ab6b37 452,243 507,258 549,283 486,265'))
+ let neck=poly('855333',`253,209 ${132+x},${179+y} ${98+x},${235+y} 192,289 251,287`)+poly('df9345',`${98+x},${235+y} 192,289 244,276 ${172+x},${225+y}`)
+ const head=faces('a06536 72,183 112,157 156,162 188,201 164,234 103,247 61,219|c18b4b 72,183 112,157 156,162 131,182|714432 131,182 156,162 188,201 164,234|ffcc50 110,188 148,179 185,196 151,191 110,202|efab51 61,216 116,214 164,234 103,247 67,232|ffd87b 67,228 116,227 152,238 103,247')
+ neck+=move(x,y,head+dot(108,197,14,'e8b747')+eye(108,197,p)+dot(75,206,3,'462c23')+line('M64 219q26 8 46 -3','633927',3))
+ // Two hinged plastron plates lift to seal the front and rear openings.
+ const plates=poly('492b26','309,277 354,277 346,304 335,308 323,304')+rotate(14*close,335,308,faces('492b26 183,269 337,278 337,308 221,300 183,284|bb7134 183,281 245,293 335,297 335,308 218,301'))+
+ rotate(-13*close,335,308,faces('392624 335,278 488,264 483,284 443,300 335,308|87512b 335,297 443,291 483,279 443,300 335,308'))
+ const shell=faces('422923 174,258 200,169 255,110 326,88 399,106 456,157 492,251 466,275 332,291 198,274|89502f 181,238 204,171 245,190 254,247|643922 205,165 258,112 293,143 248,184|a06335 264,110 326,91 382,105 364,136 298,137|844629 388,108 451,157 405,178 370,141|673421 408,185 455,164 486,239 389,249|90522c 252,190 298,144 365,144 402,184 380,249 262,249|ad6a37 252,190 298,144 365,144 324,181|713921 252,190 324,181 380,249 262,249|b47439 272,205 309,167 351,167 367,188 347,178 311,179|f0b443 225,142 260,106 324,85 395,102 434,134 388,112 324,98 263,116|f8c344 168,242 272,256 389,256 498,240 489,262 385,280 270,280 177,263|ffdf65 168,242 272,256 385,256 300,266 184,257|c98026 273,266 389,256 498,240 414,265 338,276')
+ return move(0,sink,(r>=.999?'':part('avoid',limbs)+part('like',neck))+plates+shell)
 }
 function raven(p,t){
  let b=''
@@ -82,7 +93,7 @@ function raven(p,t){
  return b+rotate(11*p+Math.sin(t*2)*2,213,170,faces('282944 107,127 133,85 195,65 247,85 275,145 248,207 192,235 133,191|51577b 107,127 133,85 195,65 247,85 173,103|3e4569 173,103 247,85 275,145 234,177|191d32 107,127 173,103 234,177 192,235 133,191|16172a 128,119 66,135 31,171 117,186 162,155|555874 128,119 66,135 31,171 118,146 162,155|363956 31,171 162,155 117,180')+dot(172,129,14,'a3cde0')+eye(172,129,p))
 }
 function eel(p,t){
- let b='',spots='',x=314,y=347,h=164+103*p
+ let b='',spots='',x=314,y=347,h=164+103*p-92*shy
  for(let i=1;i<=22;i++){
  let u=i/22,a=314-59*u+34*Math.sin(u*4)+9*u*Math.sin(t*2),v=347-h*u
  b+=poly('fff3ce',`${x-32},${y} ${x+32},${y} ${a+32},${v} ${a-32},${v}`)+poly('e2bb8b',`${x+6},${y} ${x+32},${y} ${a+32},${v} ${a+8},${v}`)
@@ -94,29 +105,53 @@ function eel(p,t){
 const animals=[
  ['小猫',mammal,'30 28 235 235',357,185,86,43],
  ['小狗',(p,t)=>mammal(p,t,true),'23 38 240 240',209,133,48,55],
- ['乌龟',turtle,'37 120 166 166',163,249,43,31],
+ ['黄缘闭壳龟',turtle,'34 121 166 166',130,208,55,42],
  ['渡鸦',raven,'23 26 257 257',326,210,74,43],
  ['花园鳗',eel,'136 99 140 140',202,147,45,29]
 ]
 const nav=$('nav'), hand=$('#hand'), retry=$('#retry')
 const scores=animals.map(()=>0), anger=animals.map(()=>0)
 const finished=()=>scores[index]===1 || anger[index]===1
-let angry=false, irritatedUntil=0
+let angry=false, irritatedUntil=0, withdrawal=0
+let eelStart=null, restUntil=0, eelGain=0, lastTick=0, shy=0
+const restTime=1500
+function releaseEel(now){
+ if(eelStart!==null)restUntil=now+restTime
+ eelStart=null
+}
+function adjust(distance,now){
+ // A signed distance leaves exactly one of the two meters nonzero.
+ const mood=scores[index]*275-anger[index]*360+distance
+ scores[index]=Math.max(0,Math.min(1,mood/275))
+ anger[index]=Math.max(0,Math.min(1,-mood/360))
+ irritatedUntil=distance<0?now+380:0
+ if(finished()){finish=now;showUntil=0}
+}
+function tickEel(now){
+ if(index!==4||eelStart===null||finished())return
+ const overtime=now-Math.max(lastTick,eelStart+1000)
+ if(overtime>0){
+   adjust(-overtime*.13,now)
+   update()
+ }
+ lastTick=now
+}
 function hideHand(){
  hand.hidden=true
  hand.classList.remove('pressing')
 }
 function moveHand(e){
- // Keep the index fingertip at the pointer. Touch shows the palm above the finger.
- const sx=e.clientX>innerWidth-50?-1:1
- const sy=e.pointerType==='touch' ? (e.clientY<60?1:-1) : (e.clientY>innerHeight-65?-1:1)
- hand.style.transformOrigin='10px 6px'
- hand.style.transform=`translate(${e.clientX-10}px,${e.clientY-6}px) scale(${sx},${sy})`
+ // The center of the palm follows the mouse. Lift the palm above a real finger.
+ const offset=e.pointerType==='touch'?-26:0
+ hand.style.transform=`translate(${e.clientX-38}px,${e.clientY-42+offset}px)`
  hand.hidden=false
 }
 let index=0, progress=0, showUntil=0, pointer=null, last, finish=0
 function select(i){
+ releaseEel(performance.now())
  hideHand()
+ withdrawal=i===2?(anger[i]===1?1:anger[i]*.78):0
+ shy=0
  irritatedUntil=0
  pointer=null;index=i;progress=scores[i];showUntil=finish=0
  Array.from(nav.children).forEach((btn,j)=>btn.setAttribute('aria-pressed',j===i))
@@ -125,6 +160,7 @@ function select(i){
 function update(){
  let p=scores[index]
  $('#fill').style.width=p*100+'%'
+ $('#anger').hidden=anger[index]<=0
  $('#rage').style.width=anger[index]*100+'%'
  $('#anger').setAttribute('aria-valuenow',Math.round(anger[index]*100))
  retry.hidden=anger[index]!==1
@@ -139,7 +175,7 @@ animals.forEach(([name,draw,box],i)=>{
  btn.onclick=()=>select(i)
  nav.append(btn)
 })
-$('#reset').onclick=retry.onclick=()=>{scores[index]=anger[index]=0;select(index)}
+$('#reset').onclick=retry.onclick=()=>{if(index===4){eelStart=null;restUntil=0} scores[index]=anger[index]=0;select(index)}
 $('#hint').onclick=()=>{if(!finished())showUntil=performance.now()+3500}
 function resize(){
  landscape(index===4)
@@ -149,15 +185,22 @@ function resize(){
 window.onresize=resize
 function target(t){
  let [,,,x,y,rx,ry]=animals[index]
- if(index===2){x-=42*progress;y-=98*progress}
- if(index===4){x+=9*Math.sin(t*2);y-=103*progress}
+ if(index===2){x+=116*withdrawal-47*progress;y+=84*withdrawal-109*progress}
+ if(index===4){x+=9*Math.sin(t*2);y+=shy*92-103*progress}
  return {x,y,rx,ry}
 }
 function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(pet.getScreenCTM().inverse())}
+function contactEel(now){
+ if(index===4&&eelStart===null&&now>=restUntil){
+   eelStart=lastTick=now
+   eelGain=0
+ }
+}
 pet.onpointerdown=e=>{
  if(e.button!==0||pointer!==null)return
  pointer=e.pointerId
  last=point(e)
+ if(!finished()&&e.target.closest('#animal'))contactEel(performance.now())
  pet.setPointerCapture(pointer)
  moveHand(e)
  hand.classList.add('pressing')
@@ -165,11 +208,24 @@ pet.onpointerdown=e=>{
 pet.onpointerleave=()=>{if(pointer===null)hideHand()}
 pet.onpointerup=pet.onpointercancel=pet.onlostpointercapture=e=>{
  if(pointer!==e.pointerId)return
+ const now=performance.now()
+ tickEel(now)
+ releaseEel(now)
  pointer=null
  hand.classList.remove('pressing')
  if(e.pointerType!=='mouse'||e.type==='pointercancel')hideHand()
 }
-window.addEventListener('blur',()=>{pointer=null;hideHand()})
+window.addEventListener('blur',()=>{releaseEel(performance.now());pointer=null;hideHand()})
+function preference(hit,px,py,inside){
+ if(index===1)return 1
+ if(index===3)return inside?1:0
+ if(index===4)return inside?1:-1
+ const part=hit.closest('[data-part]')?.dataset.part
+ if(part)return part==='like'?1:-1
+ if(index===2)return 0
+ if(py>=304 || (px>=249&&px<374&&py>=243))return -1
+ return py<=222&&px>=196?1:0
+}
 pet.onpointermove=e=>{
  if(pointer!==null&&e.pointerId!==pointer)return
  if(e.pointerType==='mouse'||e.pointerId===pointer)moveHand(e)
@@ -182,31 +238,53 @@ pet.onpointermove=e=>{
    const u=(i+.5)/n, px=last.x+dx*u, py=last.y+dy*u
    const hit=document.elementFromPoint(matrix.a*px+matrix.e,matrix.d*py+matrix.f)
    if(!hit?.closest('#animal'))continue
-   if(((px-x)/rx)**2+((py-y)/ry)**2<=1){
-     scores[index]=Math.min(1,scores[index]+d/n/275)
-     irritatedUntil=0
-   }else{
-     anger[index]=Math.min(1,anger[index]+d/n/360)
-     irritatedUntil=now+380
+   const inside=((px-x)/rx)**2+((py-y)/ry)**2<=1
+   const sign=preference(hit,px,py,inside)
+   if(!sign)continue
+   let step=d/n
+   if(index===4){
+     contactEel(now)
+     if(eelStart===null||now-eelStart>=1000)break
+     if(sign>0){
+       step=Math.min(step,100-eelGain)
+       if(step<=0)continue
+       eelGain+=step
+     }
    }
+   adjust(sign*step,now)
+ }
+ if(index===4&&eelStart!==null&&!document.elementFromPoint(e.clientX,e.clientY)?.closest('#animal')){
+   tickEel(now)
+   releaseEel(now)
  }
  last=q
- if(finished()){finish=now;showUntil=0}
  update()
 }
 function render(ms){
+ tickEel(ms)
  let t=ms/1000,p=scores[index]
+ const resting=index===4&&!finished()&&ms<restUntil
+ const holding=index===4&&!finished()&&eelStart!==null
+ const startled=holding&&ms-eelStart>=1000
+ const fold=index===2?(anger[index]===1?1:anger[index]*.78):0
+ withdrawal+=(fold-withdrawal)*.105
+ shy+=((startled?1:resting ? .46*Math.min(1,(restUntil-ms)/500) : 0)-shy)*.16
  progress+=(p-progress)*.18
  let {x,y,rx,ry}=target(t)
- angry=anger[index]===1||ms<irritatedUntil
+ angry=index!==4&&(anger[index]===1||ms<irritatedUntil)
  let b=dot(308,341,index===4?121:206,'54723638',19)
  b+='<g id="animal">'+animals[index][1](progress,t)+'</g><g class="effect">'
+ if(holding||resting){
+   const fraction=resting?1-(restUntil-ms)/restTime:Math.min(1,(ms-eelStart)/1000)
+   const color=resting?'#247f98':startled?'#ea623a':'#ffb332'
+   b+=move(340,122,`<circle r="20" fill="#ffffffad" stroke="#ffffff" stroke-width="6"/><circle r="20" fill="none" stroke="${color}" stroke-width="6" pathLength="1" stroke-dasharray="${fraction} 1" transform="rotate(-90)"/>`+(resting?line('M-5 -6v12M5 -6v12','247f98',5):dot(0,0,5,color.slice(1))))
+ }
  if(angry){
-   const [ax,ay]=[[247,93],[250,90],[167-47*progress,140-109*progress],[264,86],[263,116-103*progress]][index]
+   const [ax,ay]=[[247,93],[250,90],[162+94*withdrawal-47*progress,134-109*progress-45*withdrawal],[264,86],[263,116-103*progress]][index]
    const mark='M-14 -5Q-5 -5 -5 -14M5 -14Q5 -5 14 -5M14 5Q5 5 5 14M-5 14Q-5 5 -14 5'
    b+=move(ax,ay+3*Math.sin(t*8),line(mark,'fff8e4',10)+line(mark,'ec4a28',6))
  }
- if(ms<showUntil)b+=`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" stroke="white" stroke-width="4" stroke-dasharray="8 6" fill="#ffffff40"/>`
+ if(ms<showUntil&&!resting)b+=`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" stroke="white" stroke-width="4" stroke-dasharray="8 6" fill="#ffffff40"/>`
  if(p>0&&!angry){
  let age=(ms-finish)/1000
  if(p===1||p-progress>.001)for(let i=0;i<(p===1?5:1);i++){

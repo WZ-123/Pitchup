@@ -22,39 +22,106 @@ if(j===7&&shotName)await shot(shotName)
 if(await page.locator('#hand').isVisible())throw Error('touch hand stuck')
 }else{await page.mouse.move(a,h);await page.mouse.down();await page.mouse.move(z,h,{steps:8});if(shotName)await shot(shotName);await page.mouse.up()}
 }
-const [a,y,bx]=[[110,155,225],[310,226,404],[292,204,400],[140,135,228],[301,280,350]][i]
+const assert=(ok,why)=>{if(!ok)throw Error(i+' '+why)}
+const wait=ms=>page.waitForTimeout(ms)
+const visible=()=>page.locator('#anger').isVisible()
+const reset=()=>page.locator('#reset').click()
+async function good(){
+ let [x,y]=await page.evaluate(()=>{let {x,y}=target(performance.now()/1000);return [x,y]})
+ await drag(x-30,y,x+30)
+}
 await drag(40,300,90)
-if(await rage()!='0')throw Error('background rage')
-await drag(a,y,bx,i===0?(mobile?'touch':'drag'):null)
-if(+await rage()<=0||await value()!='0')throw Error('anger')
-for(let j=0;j<15&&await rage()!='100';j++)await drag(a,y,bx)
-await page.locator('#retry').waitFor({state:'visible',timeout:1500})
-await page.waitForTimeout(450)
-if(i===0){
- await shot(mobile?'phone-loss':'loss')
- if(mobile){
-   await page.setViewportSize({width:844,height:390})
-   await page.waitForTimeout(180)
-   await shot('landscape-loss')
-   await page.setViewportSize({width:390,height:844})
+assert(!(await visible())&&await rage()=='0'&&await value()=='0','initial state')
+if(i===0||i===2){
+ const bad=()=>i===0?drag(189,331,247):drag(174,324,280)
+ if(i===0){
+   await drag(487,270,546)
+   assert(+await value()>0,'tail')
+   await reset()
+   await drag(110,155,215,mobile?'touch':'drag')
+   assert(+await value()>0,'head')
+ }else{
+   await drag(285,185,381)
+   assert(await value()=='0'&&!(await visible()),'shell neutral')
+   await drag(135,233,184)
+   assert(+await value()>0,'neck')
+   await good()
+   await wait(400)
+   if(!mobile)await shot('turtle-neck')
+ }
+ let before=+await value()
+ await bad()
+ assert(+await value()<before&&+await value()>0&&!(await visible()),'heart first')
+ if(i===0)await drag(265,269,358)
+ else await drag(483,270,541)
+ assert(+await rage()>0&&await value()=='0'&&await visible(),'cross zero')
+ let sour=+await rage()
+ await good()
+ assert(+await rage()<sour,'soothe')
+ await reset()
+ for(let j=0;j<15&&await rage()!='100';j++){
+   await bad()
+   if(i===2)await wait(180)
+   if(i===2&&!mobile&&j===2)await shot('turtle-tuck')
+ }
+ await page.locator('#retry').waitFor({state:'visible',timeout:1500})
+ await wait(1200)
+ if(i===2){await shot(mobile?'phone-shell':'shell')}
+ else{
+   await shot(mobile?'phone-loss':'loss')
+   if(mobile){
+     await page.setViewportSize({width:844,height:390})
+     await wait(180)
+     await shot('landscape-loss')
+     await page.setViewportSize({width:390,height:844})
+   }
+ }
+ await good()
+ assert(await rage()=='100'&&await value()=='0','loss lock')
+ await page.locator('#retry').click()
+ assert(!(await visible())&&await rage()=='0','reset')
+}
+if(i===1){
+ for(const path of [[189,330,248],[265,265,340],[105,149,175]]){
+   const before=+await value()
+   await drag(...path)
+   assert(+await value()>before&&!(await visible()),'dog')
  }
 }
-await drag(325,180,400)
-if(await rage()!='100'||await value()!='0')throw Error('loss lock')
-await page.locator('#retry').click()
-if(await rage()!='0')throw Error('anger reset')
-await drag(40,300,90)
-if(await value()!='0')throw Error('miss')
+if(i===3){
+ await drag(140,135,228)
+ assert(await rage()=='0'&&await value()=='0'&&!(await visible()),'raven')
+}
+if(i===4){
+ await good()
+ const first=await value()
+ assert(+first>0&&+first<40,'first pet')
+ await good()
+ assert(await value()===first,'rest lock')
+ if(!mobile)await shot('eel-rest')
+ await wait(1600)
+ const [x,y]=await page.evaluate(()=>{const {x,y}=target(performance.now()/1000),m=document.querySelector('#pet').getScreenCTM();return [x*m.a+m.e,y*m.d+m.f]})
+ if(mobile)await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
+ else{await page.mouse.move(x,y);await page.mouse.down()}
+ await wait(750)
+ assert(await value()===first,'premature fear')
+ await wait(1100)
+ assert(+await rage()>0&&await value()=='0','one second limit')
+ if(!mobile)await shot('eel-shy')
+ if(mobile)await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+ else await page.mouse.up()
+ await reset()
+}
 for(let j=0;j<12&&await value()!='100';j++){
-let [x,y]=await page.evaluate(()=>{let {x,y}=target(performance.now()/1000);return [x,y]})
-await drag(x-30,y,x+30)
+ if(i===4&&j)await wait(1670)
+ await good()
 }
 console.log(mobile,i,await value())
 if(await value()!='100')throw Error('hit')
 await page.waitForTimeout(430)
 if(mobile)await shot('win'+i)
 const freeze=await rage()
-await drag(a,y,bx)
+await drag(189,331,247)
 if(await rage()!=freeze)throw Error('win lock')
 }
 await page.locator('nav button').first().click()
