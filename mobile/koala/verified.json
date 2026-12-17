@@ -1,0 +1,42 @@
+[
+  {
+    "name": "Eucalyptus.glb",
+    "triangles": 1010
+  },
+  {
+    "name": "Koala-Clay.glb",
+    "triangles": 4516,
+    "bones": 16,
+    "expressions": [
+      "Blink",
+      "Happy",
+      "Surprise",
+      "Angry"
+    ],
+    "meshCount": 77
+  },
+  {
+    "name": "Koala-Tree.glb",
+    "triangles": 5526,
+    "bones": 16,
+    "expressions": [
+      "Blink",
+      "Happy",
+      "Surprise",
+      "Angry"
+    ],
+    "meshCount": 77
+  },
+  {
+    "name": "Koala.glb",
+    "triangles": 4516,
+    "bones": 16,
+    "expressions": [
+      "Blink",
+      "Happy",
+      "Surprise",
+      "Angry"
+    ],
+    "meshCount": 77
+  }
+]
