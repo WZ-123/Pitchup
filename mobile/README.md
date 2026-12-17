@@ -43,3 +43,9 @@
 ## 四套低多边形场景
 
 [森林、海底、洞穴、火山](scenes/README.md) 各有空景、角色预览、Blender 工程和独立 GLB。场景资源与移动端七个关卡分开存放，构建时不会嵌入游戏首页。
+
+## 树熊独立预览
+
+下载 [Koala.html](koala/Koala.html) 后用浏览器打开。摸头或耳朵会让树熊微笑，点身体会让它露出惊讶的表情。拖动可旋转视角，点「桉树」可隐藏树干和底座。
+
+[抱树组合](koala/Koala-Tree.glb) · [树熊彩模](koala/Koala.glb) · [树熊白模](koala/Koala-Clay.glb) · [独立桉树](koala/Eucalyptus.glb) · [Blender 工程](koala/Koala.blend) · [预览图](koala/Koala.png) · [骨骼和测试说明](koala/README.txt)
