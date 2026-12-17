@@ -1,0 +1,22 @@
+{
+  "Forest": {
+    "tris": 14450,
+    "lights": 3,
+    "calls": 69
+  },
+  "Reef": {
+    "tris": 24228,
+    "lights": 3,
+    "calls": 114
+  },
+  "Cavern": {
+    "tris": 14866,
+    "lights": 6,
+    "calls": 58
+  },
+  "Volcano": {
+    "tris": 9724,
+    "lights": 6,
+    "calls": 49
+  }
+}
