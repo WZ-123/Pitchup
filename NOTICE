@@ -1,0 +1,10 @@
+PitchUp
+Copyright (c) 2026 PitchUp contributors, each for their own authorized contribution.
+
+First covered version: the commit introducing this designation. Earlier versions and permissions independently obtained are unaffected.
+
+Covered material: original game and interface source code, build and test code, configuration, and project documentation that the contributing rights holders have authorized for this license, including corresponding protected portions in generated bundles. The license authorization does not extend to third-party content.
+
+Exclusions: all music, sound effects, recordings, fonts, images, illustrations, 3D models, textures, videos, references and other non-code assets, including when embedded in HTML or JavaScript. This notice does not grant a license to those assets. Their existing terms, credits and attribution continue to apply. See audio/pets/README.md (ASSET-CREDITS.md in the build) for the existing pet-sound credits. Third-party code and dependencies retain their own terms; the bundled Three.js MIT notice remains in the generated code.
+
+The authorized original material is source-available under the Public No-Anthropic License 1.0 (LicenseRef-PNAL-1.0). See LICENSE for the complete authoritative terms.

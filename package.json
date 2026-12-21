@@ -1,6 +1,7 @@
 {
   "name": "pitchup",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "predev": "npm run build",
     "dev": "node serve.cjs",

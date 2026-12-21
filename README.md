@@ -63,3 +63,7 @@ game.js 的 animals 数组保留原五只动物，收到 petsready 事件后追�
 大魔王每局开心度首次达到 25%、50%、75% 时分别播放 [原片](https://www.bilibili.com/video/BV15CXWBdE9j/) 中黑板前的三句领说，截取 0–1.71、3.33–5.13、7.91–9.18 秒，使用 UVR-MDX-NET-Voc_FT 分离人声后保存在 `audio/boss-pet/`。[原速试听](qa-audio/boss-pet.wav) · [连续抚摸时的语速试听](qa-audio/boss-levels.wav)。游戏使用 level-1 至 level-3，每句约 1.2 秒，前两句保持音高加速至 1.36 和 1.40 倍。掉分后回升不重复播放，静音跳过的语音不补播。重开重置三个触发点，满分切换到原有笑声。
 
 运行 `node qa-rajang.cjs` 检查金狮子三个提示圈的命中、左右臂和前胸的滑动计分、通关与头角和手的判定。
+
+## 许可证
+
+经贡献者授权的原创代码与文档采用 [Public No-Anthropic License 1.0](LICENSE)，范围见 [NOTICE](NOTICE)。该许可不授权 Anthropic 使用，也不允许将受覆盖材料交给 Claude 或 Claude Code 处理，包括私人使用。音乐、音效、模型和其他素材（包括内嵌素材）不在本次变更范围内；第三方代码保留各自的许可证。对外分发构建时，保留 `dist/` 内的 `LICENSE`、`NOTICE` 和 `ASSET-CREDITS.md`。

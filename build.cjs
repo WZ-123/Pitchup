@@ -18,3 +18,6 @@ fs.cpSync('Sound_track/Ocarina','dist/Sound_track/Ocarina',{recursive:true})
 fs.cpSync('Sound_track/Flute','dist/Sound_track/Flute',{recursive:true})
 fs.cpSync('Sound_track/Battery','dist/Sound_track/Battery',{recursive:true})
 fs.cpSync('Sound_track/Trompets','dist/Sound_track/Trompets',{recursive:true})
+// Keep redistribution notices beside both offline and deployed builds.
+for (const file of ['LICENSE', 'NOTICE']) fs.copyFileSync(file, 'dist/' + file)
+fs.copyFileSync('audio/pets/README.md', 'dist/ASSET-CREDITS.md')
